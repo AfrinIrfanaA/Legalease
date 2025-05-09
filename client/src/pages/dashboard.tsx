@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import DashboardLayout from "@/components/layouts/DashboardLayout";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/hooks/use-auth";
 import { formatDate, getGreeting } from "@/lib/utils";
 import { MessageSquare, FileText, BarChart2, Users, HelpCircle, BookOpen, ChevronRight, ArrowRight } from "lucide-react";
 
@@ -42,7 +42,7 @@ export default function Dashboard() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="text-2xl font-bold text-slate-800 dark:text-white">
-              {getGreeting()}, {user?.name}!
+              {getGreeting()}, {user?.username}!
             </h2>
             <p className="text-slate-500 dark:text-slate-400 mt-1">
               {formatDate(date)}
