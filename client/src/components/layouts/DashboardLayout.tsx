@@ -5,7 +5,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { generateInitials } from "@/lib/utils";
-import { Moon, Sun, Home, MessageSquare, FileText, BarChart2, Users, HelpCircle, ChevronDown, Menu, X } from "lucide-react";
+import { Moon, Sun, Home, MessageSquare, FileText, BarChart2, Users, HelpCircle, Settings, ChevronDown, Menu, X } from "lucide-react";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -19,6 +19,7 @@ const NAVIGATION_ITEMS = [
   { name: "Success Predictor", href: "/success-predictor", icon: BarChart2 },
   { name: "Lawyer Recommendations", href: "/lawyer-recommendations", icon: Users },
   { name: "Legal Quiz", href: "/legal-quiz", icon: HelpCircle },
+  { name: "Settings", href: "/settings", icon: Settings },
 ];
 
 export default function DashboardLayout({ children, title }: DashboardLayoutProps) {

@@ -11,6 +11,7 @@ import DocumentGenerator from "@/pages/document-generator";
 import SuccessPredictor from "@/pages/success-predictor";
 import LawyerRecommendations from "@/pages/lawyer-recommendations";
 import LegalQuiz from "@/pages/legal-quiz";
+import Settings from "@/pages/settings";
 import { ProtectedRoute } from "./lib/protected-route";
 import { AuthProvider } from "@/hooks/use-auth";
 
@@ -25,6 +26,7 @@ function Router() {
       <Route path="/success-predictor" component={() => <ProtectedRoute path="/success-predictor" component={SuccessPredictor} />} />
       <Route path="/lawyer-recommendations" component={() => <ProtectedRoute path="/lawyer-recommendations" component={LawyerRecommendations} />} />
       <Route path="/legal-quiz" component={() => <ProtectedRoute path="/legal-quiz" component={LegalQuiz} />} />
+      <Route path="/settings" component={() => <ProtectedRoute path="/settings" component={Settings} />} />
       <Route component={NotFound} />
     </Switch>
   );
