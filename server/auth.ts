@@ -83,9 +83,8 @@ export async function setupAuth(app: Express) {
 
       req.login(user, (err) => {
         if (err) return next(err);
-        // Remove password from response
-        const userResponse = { ...user };
-        delete userResponse.password;
+        // Omit password from response
+        const { password, ...userResponse } = user;
         res.status(201).json(userResponse);
       });
     } catch (error) {
@@ -102,9 +101,8 @@ export async function setupAuth(app: Express) {
       
       req.login(user, (err) => {
         if (err) return next(err);
-        // Remove password from response
-        const userResponse = { ...user };
-        delete userResponse.password;
+        // Omit password from response
+        const { password, ...userResponse } = user;
         res.status(200).json(userResponse);
       });
     })(req, res, next);
@@ -119,9 +117,8 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/user", (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    // Remove password from response
-    const userResponse = { ...req.user };
-    delete userResponse.password;
+    // Omit password from response
+    const { password, ...userResponse } = req.user as SelectUser;
     res.json(userResponse);
   });
 }
