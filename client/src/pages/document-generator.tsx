@@ -165,9 +165,10 @@ export default function DocumentGenerator() {
                     size="sm" 
                     onClick={generateDocument}
                     disabled={!selectedTemplate}
+                    className="bg-primary-600 hover:bg-primary-700 text-white"
                   >
                     <FileText className="h-4 w-4 mr-2" />
-                    Generate
+                    Generate Document
                   </Button>
                 </div>
               </CardHeader>
@@ -223,6 +224,20 @@ export default function DocumentGenerator() {
                           )}
                         </div>
                       ))}
+                    </div>
+                    
+                    {/* Submit Button */}
+                    <div className="flex justify-center mt-8">
+                      <Button 
+                        variant="default" 
+                        size="lg" 
+                        onClick={generateDocument}
+                        disabled={!selectedTemplate}
+                        className="bg-primary-600 hover:bg-primary-700 text-white font-medium px-8 py-6 h-auto rounded-lg shadow-md hover:shadow-lg transition-all"
+                      >
+                        <FileText className="h-5 w-5 mr-2" />
+                        Generate PDF Document
+                      </Button>
                     </div>
                     
                     {/* Document Preview */}

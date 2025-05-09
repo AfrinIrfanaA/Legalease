@@ -322,10 +322,12 @@ export default function SuccessPredictor() {
                 </div>
                 
                 <Button
-                  className="w-full mt-4"
+                  className="w-full mt-6 bg-primary-600 hover:bg-primary-700 text-white font-medium py-6 h-auto rounded-lg shadow-md hover:shadow-lg transition-all"
                   onClick={calculatePrediction}
+                  size="lg"
                 >
-                  Calculate Success Rate
+                  <BarChart2 className="h-5 w-5 mr-2" />
+                  Predict Case Outcome
                 </Button>
               </CardContent>
             </Card>
@@ -469,7 +471,7 @@ export default function SuccessPredictor() {
                     </div>
                     <h3 className="text-lg font-medium text-slate-700 dark:text-slate-300">No Prediction Yet</h3>
                     <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-sm">
-                      Fill in the details of your case in the left panel and click "Calculate Success Rate" to get a prediction.
+                      Fill in the details of your case in the left panel and click "Predict Case Outcome" to get a prediction.
                     </p>
                     <Button 
                       variant="link" 

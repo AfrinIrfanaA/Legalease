@@ -1,0 +1,78 @@
+Fix and complete the following features in the "LawMate" React.js + Tailwind CSS legal assistant app, ensuring all pages work as intended. The app currently works in both Replit and Visual Studio Code environments. Dashboard and Legal Chat pages are working correctly — apply the following fixes to the remaining components:
+
+---
+
+### 📄 Document Generator Page
+
+✅ Current State:
+- Input form for legal document fields is present.
+
+❌ Issue:
+- There is **no "Submit" button** to trigger the PDF generation.
+- Even after entering details, the PDF is not downloaded.
+
+🛠 Fix:
+- Add a **"Generate PDF"** or **"Submit"** button.
+- On click, use `jsPDF` or the existing logic in `pdfGenerator.js` to generate and trigger download of the customized legal document.
+- Show a preview of the document before download (optional).
+
+---
+
+### 📊 Success Rate Predictor Page
+
+✅ Current State:
+- Input fields for case type, evidence strength, witness count, etc. are functional.
+
+❌ Issue:
+- There is **no button** to submit the form and trigger prediction logic.
+- No success probability is displayed.
+
+🛠 Fix:
+- Add a **"Predict Outcome"** button.
+- On click, calculate and display a simulated success rate based on inputs.
+- Save result to localStorage and show summary in Dashboard.
+
+---
+
+### 🧑‍⚖️ Lawyer Recommendation Page
+
+✅ Current State:
+- Lawyer data is shown correctly when searched by city and case type.
+
+❌ Issues:
+- There's **no "Contact" or "Connect"** button to simulate lawyer communication.
+- No interactivity/pop-up appears to proceed further.
+
+🛠 Fix:
+- Add a **"Contact Lawyer"** or **"Connect"** button in each lawyer card.
+- On click, show a **pop-up/modal** that confirms contact or sends a dummy message.
+- Optionally save selected lawyer to Dashboard for later view.
+
+---
+
+### 🧠 Legal Quiz Page
+
+✅ Current State:
+- Quiz questions and timer are displayed.
+
+❌ Issues:
+- When clicking **Next**, the quiz does **not move to the next question**.
+- Final score is not submitted or stored in Dashboard.
+
+🛠 Fix:
+- Ensure that:
+  - `Next` button updates the current question index
+  - Timer resets or continues correctly
+  - After the last question, show score and store it using localStorage
+  - Navigate back to Dashboard with score update
+
+---
+
+✅ General UX Suggestions:
+- Ensure all buttons are visible and have proper hover/click animations.
+- Use Tailwind CSS classes like `bg-blue-500 hover:bg-blue-600`, `rounded-lg`, and `transition-all`.
+- Provide user feedback via modals, toasts, or alert boxes after major actions (PDF download, quiz finish, prediction).
+
+---
+
+📁 All components should continue to work without backend or API — only static `.js` files and localStorage for simulation.
