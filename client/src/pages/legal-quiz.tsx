@@ -17,6 +17,7 @@ export default function LegalQuiz() {
   const [quizStartTime, setQuizStartTime] = useState<Date | null>(null);
   const [timeRemaining, setTimeRemaining] = useState<number>(300); // 5 minutes in seconds
   const [quizEnded, setQuizEnded] = useState(false);
+  const [reviewMode, setReviewMode] = useState(false);
 
   // Timer for quiz
   useEffect(() => {
@@ -224,32 +225,76 @@ export default function LegalQuiz() {
             </CardHeader>
             
             <CardContent className="pt-4">
+              {reviewMode && (
+                <div className="mb-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700">
+                  <h4 className="text-sm font-medium text-amber-800 dark:text-amber-300 mb-1">Review Mode</h4>
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                    Reviewing your answers. Correct answers are shown in green, and incorrect in red.
+                  </p>
+                </div>
+              )}
               <RadioGroup
                 value={answers[currentQuestion.id] || ""}
-                onValueChange={(value) => selectAnswer(currentQuestion.id, value)}
+                onValueChange={(value) => !reviewMode && selectAnswer(currentQuestion.id, value)}
                 className="space-y-3"
               >
-                {currentQuestion.options.map((option) => (
-                  <div key={option.id} className="relative">
-                    <RadioGroupItem
-                      value={option.id}
-                      id={`option-${option.id}`}
-                      className="peer sr-only"
-                    />
-                    <Label
-                      htmlFor={`option-${option.id}`}
-                      className="flex p-3 border dark:border-slate-700 rounded-lg cursor-pointer bg-white dark:bg-slate-700/50 hover:border-primary-300 dark:hover:border-primary-700 peer-data-[state=checked]:bg-primary-50 dark:peer-data-[state=checked]:bg-primary-900/30 peer-data-[state=checked]:border-primary-500 dark:peer-data-[state=checked]:border-primary-500"
-                    >
-                      <span className="text-sm text-slate-800 dark:text-white">{option.text}</span>
-                    </Label>
-                    {answers[currentQuestion.id] === option.id && (
-                      <div className="absolute top-3 right-3 text-primary-600 dark:text-primary-400">
-                        <Check className="h-4 w-4" />
-                      </div>
-                    )}
-                  </div>
-                ))}
+                {currentQuestion.options.map((option) => {
+                  const isSelected = answers[currentQuestion.id] === option.id;
+                  const isCorrect = option.id === currentQuestion.correctOption;
+                  
+                  let borderColor = "";
+                  if (reviewMode) {
+                    if (isCorrect) {
+                      borderColor = "border-green-500 dark:border-green-500";
+                    } else if (isSelected && !isCorrect) {
+                      borderColor = "border-red-500 dark:border-red-500";
+                    }
+                  }
+                  
+                  return (
+                    <div key={option.id} className="relative">
+                      <RadioGroupItem
+                        value={option.id}
+                        id={`option-${option.id}`}
+                        className="peer sr-only"
+                        disabled={reviewMode}
+                      />
+                      <Label
+                        htmlFor={`option-${option.id}`}
+                        className={`flex p-3 border dark:border-slate-700 rounded-lg ${
+                          reviewMode ? "cursor-default" : "cursor-pointer"
+                        } bg-white dark:bg-slate-700/50 hover:border-primary-300 dark:hover:border-primary-700 peer-data-[state=checked]:bg-primary-50 dark:peer-data-[state=checked]:bg-primary-900/30 peer-data-[state=checked]:border-primary-500 dark:peer-data-[state=checked]:border-primary-500 ${borderColor}`}
+                      >
+                        <span className="text-sm text-slate-800 dark:text-white">{option.text}</span>
+                      </Label>
+                      {isSelected && !reviewMode && (
+                        <div className="absolute top-3 right-3 text-primary-600 dark:text-primary-400">
+                          <Check className="h-4 w-4" />
+                        </div>
+                      )}
+                      {reviewMode && isCorrect && (
+                        <div className="absolute top-3 right-3 text-green-600 dark:text-green-400">
+                          <Check className="h-4 w-4" />
+                        </div>
+                      )}
+                      {reviewMode && isSelected && !isCorrect && (
+                        <div className="absolute top-3 right-3 text-red-600 dark:text-red-400">
+                          <X className="h-4 w-4" />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </RadioGroup>
+              
+              {reviewMode && currentQuestion.explanation && (
+                <div className="mt-5 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">
+                  <h4 className="text-sm font-medium text-slate-900 dark:text-white mb-1">Explanation</h4>
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
+                    {currentQuestion.explanation}
+                  </p>
+                </div>
+              )}
             </CardContent>
             
             <CardFooter className="flex justify-between pt-4">
@@ -333,6 +378,7 @@ export default function LegalQuiz() {
                 <Button variant="outline" onClick={() => {
                   setQuizState("quiz");
                   setCurrentQuestionIndex(0);
+                  setReviewMode(true);
                 }}>
                   Review Answers
                 </Button>

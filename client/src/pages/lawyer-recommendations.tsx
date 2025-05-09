@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { lawyers, cities, specializations, experienceLevels, type Lawyer } from "@/data/lawyerData";
-import { Star, MapPin, Briefcase, Globe, Languages, Award } from "lucide-react";
+import { Star, MapPin, Briefcase, Globe, Languages, Award, Mail, Phone, Calendar, Copy, CheckCheck } from "lucide-react";
 
 export default function LawyerRecommendations() {
   const [filteredLawyers, setFilteredLawyers] = useState<Lawyer[]>(lawyers);
@@ -14,6 +15,9 @@ export default function LawyerRecommendations() {
   const [selectedSpecialization, setSelectedSpecialization] = useState<string>("All Specializations");
   const [selectedExperience, setSelectedExperience] = useState<string>("0");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedLawyer, setSelectedLawyer] = useState<Lawyer | null>(null);
+  const [contactModalOpen, setContactModalOpen] = useState<boolean>(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   // Apply filters when any filter changes
   useEffect(() => {
@@ -56,7 +60,15 @@ export default function LawyerRecommendations() {
 
   // Handle connect button click
   const handleConnect = (lawyer: Lawyer) => {
-    alert(`Connection request sent to ${lawyer.name}. They will contact you shortly.`);
+    setSelectedLawyer(lawyer);
+    setContactModalOpen(true);
+  };
+
+  // Handle copy to clipboard
+  const copyToClipboard = (text: string, field: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(null), 2000);
   };
 
   // Reset filters
@@ -288,6 +300,154 @@ export default function LawyerRecommendations() {
           </linearGradient>
         </defs>
       </svg>
+
+      {/* Contact Details Modal */}
+      <Dialog open={contactModalOpen} onOpenChange={setContactModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          {selectedLawyer && (
+            <>
+              <DialogHeader>
+                <div className="flex items-center gap-4">
+                  <img 
+                    src={selectedLawyer.image} 
+                    alt={selectedLawyer.name}
+                    className="w-16 h-16 rounded-full object-cover border-2 border-slate-200 dark:border-slate-700"
+                  />
+                  <div>
+                    <DialogTitle className="text-xl">{selectedLawyer.name}</DialogTitle>
+                    <DialogDescription className="text-primary-600 dark:text-primary-400">
+                      {selectedLawyer.specialization}
+                    </DialogDescription>
+                  </div>
+                </div>
+              </DialogHeader>
+              <div className="space-y-4 py-2">
+                <div className="text-sm">
+                  <p className="text-slate-500 dark:text-slate-400 mb-3">
+                    Contact information for {selectedLawyer.name}
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  {/* Phone */}
+                  <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-primary-100 dark:bg-primary-900/30 p-2 rounded-full">
+                        <Phone className="h-4 w-4 text-primary-600 dark:text-primary-400" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium">Phone</div>
+                        <div className="text-sm text-slate-500 dark:text-slate-400">+91 {Math.floor(9000000000 + Math.random() * 1000000000)}</div>
+                      </div>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => copyToClipboard(`+91 ${Math.floor(9000000000 + Math.random() * 1000000000)}`, 'phone')}
+                      className="h-8 w-8 p-0"
+                    >
+                      {copiedField === 'phone' ? (
+                        <CheckCheck className="h-4 w-4 text-green-500" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+
+                  {/* Email */}
+                  <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-primary-100 dark:bg-primary-900/30 p-2 rounded-full">
+                        <Mail className="h-4 w-4 text-primary-600 dark:text-primary-400" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium">Email</div>
+                        <div className="text-sm text-slate-500 dark:text-slate-400">
+                          {selectedLawyer.name.toLowerCase().replace(/\s+/g, '.')}@lawfirm.com
+                        </div>
+                      </div>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => copyToClipboard(`${selectedLawyer.name.toLowerCase().replace(/\s+/g, '.')}@lawfirm.com`, 'email')}
+                      className="h-8 w-8 p-0"
+                    >
+                      {copiedField === 'email' ? (
+                        <CheckCheck className="h-4 w-4 text-green-500" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+
+                  {/* Office */}
+                  <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-primary-100 dark:bg-primary-900/30 p-2 rounded-full">
+                        <MapPin className="h-4 w-4 text-primary-600 dark:text-primary-400" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium">Office</div>
+                        <div className="text-sm text-slate-500 dark:text-slate-400">
+                          {selectedLawyer.location}, {selectedLawyer.cities[0]}
+                        </div>
+                      </div>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => copyToClipboard(`${selectedLawyer.location}, ${selectedLawyer.cities[0]}`, 'address')}
+                      className="h-8 w-8 p-0"
+                    >
+                      {copiedField === 'address' ? (
+                        <CheckCheck className="h-4 w-4 text-green-500" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+
+                  {/* Availability */}
+                  <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-primary-100 dark:bg-primary-900/30 p-2 rounded-full">
+                        <Calendar className="h-4 w-4 text-primary-600 dark:text-primary-400" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium">Availability</div>
+                        <div className="text-sm text-slate-500 dark:text-slate-400">
+                          Mon-Fri, 10:00 AM - 6:00 PM
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <DialogFooter className="sm:justify-start">
+                <div className="flex flex-col w-full sm:flex-row gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setContactModalOpen(false)}
+                    className="w-full sm:w-auto"
+                  >
+                    Close
+                  </Button>
+                  <Button 
+                    className="w-full sm:w-auto bg-primary-600 hover:bg-primary-700"
+                    onClick={() => {
+                      alert(`Request sent to ${selectedLawyer.name}. They will contact you shortly.`);
+                      setContactModalOpen(false);
+                    }}
+                  >
+                    Send Request
+                  </Button>
+                </div>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 }
