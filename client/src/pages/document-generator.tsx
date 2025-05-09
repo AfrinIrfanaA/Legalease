@@ -234,15 +234,16 @@ export default function DocumentGenerator() {
                             <Button 
                               variant="outline" 
                               size="sm"
-                              onClick={downloadPDF}
+                              onClick={() => window.print()}
                             >
                               <Printer className="h-4 w-4 mr-1" />
                               Print
                             </Button>
                             <Button 
-                              variant="outline" 
+                              variant="default" 
                               size="sm"
                               onClick={downloadPDF}
+                              className="bg-primary-600 hover:bg-primary-700"
                             >
                               <Download className="h-4 w-4 mr-1" />
                               Download PDF

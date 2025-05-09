@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { calculateSuccessRate } from "@/lib/utils";
-import { ArrowRight, ThumbsUp, Gavel, UserCheck, Clock, Save, Printer } from "lucide-react";
+import { ArrowRight, ThumbsUp, Gavel, UserCheck, Clock, Save, Printer, BarChart2 } from "lucide-react";
 
 type PredictionResult = {
   successRate: number;

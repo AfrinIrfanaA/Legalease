@@ -19,10 +19,7 @@ export default function AuthPage() {
   const [activeTab, setActiveTab] = useState<"login" | "register">("login");
   const { user, loginMutation, registerMutation } = useAuth();
 
-  // Redirect to home if user is already logged in
-  if (user) {
-    return <Redirect to="/" />;
-  }
+  // We'll handle the redirect after all hooks are called
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -47,6 +44,11 @@ export default function AuthPage() {
   const onRegisterSubmit = (data: z.infer<typeof registerSchema>) => {
     registerMutation.mutate(data);
   };
+
+  // After all hooks are called, we can redirect if the user is logged in
+  if (user) {
+    return <Redirect to="/" />;
+  }
 
   return (
     <div className="min-h-screen flex">
