@@ -5,7 +5,14 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useTheme } from "@/components/ThemeProvider";
 import { useAuth } from "@/context/AuthContext";
 import { generateInitials } from "@/lib/utils";
-import { Moon, Sun, Home, MessageSquare, FileText, BarChart2, Users, HelpCircle, Settings, ChevronDown, Menu, X } from "lucide-react";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuSeparator, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { Moon, Sun, Home, MessageSquare, FileText, BarChart2, Users, HelpCircle, Settings, ChevronDown, Menu, X, LogOut, User } from "lucide-react";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -83,23 +90,44 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
         </nav>
         
         <div className="p-4 border-t border-slate-200 dark:border-slate-700">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center">
-              <Avatar className="h-10 w-10">
-                <AvatarFallback className="bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300">
-                  {generateInitials(user?.name || "")}
-                </AvatarFallback>
-              </Avatar>
-              <div className="ml-3">
-                <p className="text-sm font-medium text-slate-800 dark:text-white">{user?.name}</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">ID: {user?.id || ""}</p>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <div className="flex items-center justify-between cursor-pointer">
+                <div className="flex items-center">
+                  <Avatar className="h-10 w-10">
+                    <AvatarFallback className="bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300">
+                      {generateInitials(user?.name || "")}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="ml-3">
+                    <p className="text-sm font-medium text-slate-800 dark:text-white">{user?.name}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">ID: {user?.id || ""}</p>
+                  </div>
+                </div>
+                
+                <ChevronDown className="h-5 w-5 text-slate-500 dark:text-slate-400" />
               </div>
-            </div>
-            
-            <Button variant="ghost" size="icon" onClick={logout} className="text-slate-500 dark:text-slate-400">
-              <ChevronDown className="h-5 w-5" />
-            </Button>
-          </div>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <Link href="/settings">
+                <DropdownMenuItem className="cursor-pointer">
+                  <User className="mr-2 h-4 w-4" />
+                  <span>My Profile</span>
+                </DropdownMenuItem>
+              </Link>
+              <Link href="/settings">
+                <DropdownMenuItem className="cursor-pointer">
+                  <Settings className="mr-2 h-4 w-4" />
+                  <span>Settings</span>
+                </DropdownMenuItem>
+              </Link>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="cursor-pointer text-red-600 dark:text-red-400" onClick={logout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Logout</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </aside>
       
@@ -143,23 +171,44 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
           </nav>
           
           <div className="p-4 border-t border-slate-200 dark:border-slate-700">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <Avatar className="h-10 w-10">
-                  <AvatarFallback className="bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300">
-                    {generateInitials(user?.name || "")}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="ml-3">
-                  <p className="text-sm font-medium text-slate-800 dark:text-white">{user?.name}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">ID: {user?.id || ""}</p>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <div className="flex items-center justify-between cursor-pointer">
+                  <div className="flex items-center">
+                    <Avatar className="h-10 w-10">
+                      <AvatarFallback className="bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300">
+                        {generateInitials(user?.name || "")}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="ml-3">
+                      <p className="text-sm font-medium text-slate-800 dark:text-white">{user?.name}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">ID: {user?.id || ""}</p>
+                    </div>
+                  </div>
+                  
+                  <ChevronDown className="h-5 w-5 text-slate-500 dark:text-slate-400" />
                 </div>
-              </div>
-              
-              <Button variant="ghost" size="icon" onClick={logout} className="text-slate-500 dark:text-slate-400">
-                <ChevronDown className="h-5 w-5" />
-              </Button>
-            </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <Link href="/settings">
+                  <DropdownMenuItem className="cursor-pointer">
+                    <User className="mr-2 h-4 w-4" />
+                    <span>My Profile</span>
+                  </DropdownMenuItem>
+                </Link>
+                <Link href="/settings">
+                  <DropdownMenuItem className="cursor-pointer">
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Settings</span>
+                  </DropdownMenuItem>
+                </Link>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="cursor-pointer text-red-600 dark:text-red-400" onClick={logout}>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Logout</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       )}
