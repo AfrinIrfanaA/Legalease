@@ -226,11 +226,23 @@ export default function LegalQuiz() {
             
             <CardContent className="pt-4">
               {reviewMode && (
-                <div className="mb-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700">
-                  <h4 className="text-sm font-medium text-amber-800 dark:text-amber-300 mb-1">Review Mode</h4>
-                  <p className="text-xs text-amber-700 dark:text-amber-400">
-                    Reviewing your answers. Correct answers are shown in green, and incorrect in red.
-                  </p>
+                <div className="mb-6 p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border-l-4 border border-amber-500 dark:border-amber-600 flex items-start shadow-sm">
+                  <Award className="h-5 w-5 text-amber-600 dark:text-amber-500 mr-3 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <h4 className="text-sm font-semibold text-amber-800 dark:text-amber-300 mb-1">Review Mode Active</h4>
+                    <p className="text-xs text-amber-700 dark:text-amber-400">
+                      You're now reviewing your quiz answers. Correct answers are highlighted in <span className="font-medium text-green-600 dark:text-green-400">green</span>, and incorrect answers in <span className="font-medium text-red-600 dark:text-red-400">red</span>. Read the explanations to learn more about each question.
+                    </p>
+                    <p className="text-xs mt-2 flex items-center">
+                      <Button 
+                        variant="link" 
+                        className="h-auto p-0 text-amber-700 dark:text-amber-400 font-medium hover:text-amber-800 dark:hover:text-amber-300"
+                        onClick={() => setReviewMode(false)}
+                      >
+                        Exit Review Mode
+                      </Button>
+                    </p>
+                  </div>
                 </div>
               )}
               <RadioGroup
@@ -288,11 +300,18 @@ export default function LegalQuiz() {
               </RadioGroup>
               
               {reviewMode && currentQuestion.explanation && (
-                <div className="mt-5 p-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">
-                  <h4 className="text-sm font-medium text-slate-900 dark:text-white mb-1">Explanation</h4>
-                  <p className="text-sm text-slate-600 dark:text-slate-300">
-                    {currentQuestion.explanation}
-                  </p>
+                <div className="mt-6 p-5 bg-green-50 dark:bg-green-900/10 border border-green-200 dark:border-green-800 rounded-lg shadow-sm">
+                  <div className="flex items-start">
+                    <div className="bg-green-100 dark:bg-green-800/30 rounded-full p-1.5 mr-3 mt-0.5">
+                      <Book className="h-4 w-4 text-green-600 dark:text-green-400" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-semibold text-green-800 dark:text-green-300 mb-2">Legal Explanation</h4>
+                      <p className="text-sm text-green-700 dark:text-green-300 leading-relaxed">
+                        {currentQuestion.explanation}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               )}
             </CardContent>
@@ -371,16 +390,26 @@ export default function LegalQuiz() {
                 </div>
               </div>
               
-              <div className="flex flex-col sm:flex-row justify-center gap-3">
-                <Button className="bg-primary-600 hover:bg-primary-700 text-white" onClick={restartQuiz}>
+              <div className="flex flex-col sm:flex-row justify-center gap-4 pt-2">
+                <Button 
+                  className="bg-primary-600 hover:bg-primary-700 text-white font-medium" 
+                  onClick={restartQuiz}
+                  size="lg"
+                >
                   Start New Quiz
                 </Button>
-                <Button variant="outline" onClick={() => {
-                  setQuizState("quiz");
-                  setCurrentQuestionIndex(0);
-                  setReviewMode(true);
-                }}>
-                  Review Answers
+                <Button 
+                  variant="outline" 
+                  className="border-amber-500 text-amber-600 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-500 dark:hover:bg-amber-950/30 font-medium"
+                  onClick={() => {
+                    setQuizState("quiz");
+                    setCurrentQuestionIndex(0);
+                    setReviewMode(true);
+                  }}
+                  size="lg"
+                >
+                  <Award className="h-5 w-5 mr-2" />
+                  Review Answers & Explanations
                 </Button>
               </div>
             </CardContent>
