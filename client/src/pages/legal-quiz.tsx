@@ -245,6 +245,7 @@ export default function LegalQuiz() {
                   </div>
                 </div>
               )}
+              
               <RadioGroup
                 value={answers[currentQuestion.id] || ""}
                 onValueChange={(value) => !reviewMode && selectAnswer(currentQuestion.id, value)}
@@ -273,192 +274,176 @@ export default function LegalQuiz() {
                       />
                       <Label
                         htmlFor={`option-${option.id}`}
-                        className={`flex p-3 border dark:border-slate-700 rounded-lg ${
-                          reviewMode ? "cursor-default" : "cursor-pointer"
-                        } bg-white dark:bg-slate-700/50 hover:border-primary-300 dark:hover:border-primary-700 peer-data-[state=checked]:bg-primary-50 dark:peer-data-[state=checked]:bg-primary-900/30 peer-data-[state=checked]:border-primary-500 dark:peer-data-[state=checked]:border-primary-500 ${borderColor}`}
+                        className={cn(
+                          "flex items-center rounded-lg border border-slate-200 dark:border-slate-700 p-4 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 peer-disabled:cursor-default peer-disabled:hover:bg-transparent dark:peer-disabled:hover:bg-transparent transition-all",
+                          isSelected &&
+                            "bg-slate-50 dark:bg-slate-800/50 border-primary-600 dark:border-primary-500 ring-1 ring-primary-600 dark:ring-primary-500",
+                          borderColor,
+                          "relative"
+                        )}
                       >
-                        <span className="text-sm text-slate-800 dark:text-white">{option.text}</span>
+                        <div className="flex w-full items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-primary dark:border-primary-400 text-xs font-medium">
+                              {option.id.toUpperCase()}
+                            </div>
+                            <div className="text-sm font-medium text-slate-800 dark:text-slate-100">
+                              {option.text}
+                            </div>
+                          </div>
+                          
+                          {reviewMode && (
+                            <div className="ml-3">
+                              {isCorrect ? (
+                                <Check className="h-5 w-5 text-green-600 dark:text-green-500" />
+                              ) : isSelected ? (
+                                <X className="h-5 w-5 text-red-600 dark:text-red-500" />
+                              ) : null}
+                            </div>
+                          )}
+                        </div>
                       </Label>
-                      {isSelected && !reviewMode && (
-                        <div className="absolute top-3 right-3 text-primary-600 dark:text-primary-400">
-                          <Check className="h-4 w-4" />
-                        </div>
-                      )}
-                      {reviewMode && isCorrect && (
-                        <div className="absolute top-3 right-3 text-green-600 dark:text-green-400">
-                          <Check className="h-4 w-4" />
-                        </div>
-                      )}
-                      {reviewMode && isSelected && !isCorrect && (
-                        <div className="absolute top-3 right-3 text-red-600 dark:text-red-400">
-                          <X className="h-4 w-4" />
-                        </div>
-                      )}
                     </div>
                   );
                 })}
               </RadioGroup>
               
-              {reviewMode && currentQuestion.explanation && (
-                <div className="mt-6 p-5 bg-green-50 dark:bg-green-900/10 border border-green-200 dark:border-green-800 rounded-lg shadow-sm">
-                  <div className="flex items-start">
-                    <div className="bg-green-100 dark:bg-green-800/30 rounded-full p-1.5 mr-3 mt-0.5">
-                      <Book className="h-4 w-4 text-green-600 dark:text-green-400" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-semibold text-green-800 dark:text-green-300 mb-2">Legal Explanation</h4>
-                      <p className="text-sm text-green-700 dark:text-green-300 leading-relaxed">
-                        {currentQuestion.explanation}
-                      </p>
-                    </div>
-                  </div>
+              {/* Explanation in review mode */}
+              {reviewMode && (
+                <div className="mt-6 p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                  <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2">Explanation:</h4>
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
+                    {currentQuestion.explanation}
+                  </p>
                 </div>
               )}
-            </CardContent>
-            
-            <CardFooter className="flex justify-between pt-4">
-              <Button
-                variant="outline"
-                onClick={prevQuestion}
-                disabled={currentQuestionIndex === 0}
-              >
-                <ArrowLeft className="h-4 w-4 mr-1" /> Previous
-              </Button>
               
-              <Button
-                variant="default"
-                onClick={nextQuestion}
-                disabled={!answers[currentQuestion.id]}
-              >
-                {currentQuestionIndex === activeQuiz.questions.length - 1 ? "Finish" : "Next"} <ArrowRight className="h-4 w-4 ml-1" />
-              </Button>
-            </CardFooter>
+              {/* Navigation Buttons - THIS IS THE FIX */}
+              <div className="mt-6 flex justify-between">
+                {currentQuestionIndex > 0 && (
+                  <Button
+                    onClick={prevQuestion}
+                    variant="outline"
+                    className="flex items-center gap-1"
+                  >
+                    <ArrowLeft className="h-4 w-4" /> Previous
+                  </Button>
+                )}
+                
+                {/* Only show Next/Finish button if an answer is selected or in review mode */}
+                {(answers[currentQuestion.id] || reviewMode) && (
+                  <Button
+                    onClick={nextQuestion}
+                    className="ml-auto flex items-center gap-1 text-black" // Changed text color to black
+                  >
+                    {currentQuestionIndex < activeQuiz.questions.length - 1
+                      ? "Next"
+                      : "Finish"}{" "}
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            </CardContent>
           </Card>
         )}
         
         {quizState === "results" && activeQuiz && (
           <Card>
             <CardHeader className="text-center pb-2">
-              <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary-100 dark:bg-primary-900/30 mb-4">
-                <Award className="h-10 w-10 text-primary-600 dark:text-primary-400" />
-              </div>
-              
-              <CardTitle className="text-xl">Quiz Complete!</CardTitle>
+              <CardTitle className="text-xl">Quiz Results</CardTitle>
               <CardDescription>
                 {activeQuiz.title} - {activeQuiz.description}
               </CardDescription>
-              
-              <div className="mt-4">
-                <div className={`text-xl font-bold ${
-                  score.percentage >= 80 ? "text-green-600 dark:text-green-400" :
-                  score.percentage >= 60 ? "text-amber-600 dark:text-amber-400" :
-                  "text-red-600 dark:text-red-400"
-                }`}>
-                  Your Score: {score.correct}/{score.total} ({score.percentage}%)
-                </div>
-                <p className="text-slate-600 dark:text-slate-400 mt-1">
-                  {score.percentage >= 80 
-                    ? "Excellent! You have a strong understanding of legal concepts." 
-                    : score.percentage >= 60 
-                    ? "Good job! You have a decent grasp of the legal fundamentals."
-                    : "You might want to review some legal concepts and try again."}
-                </p>
-              </div>
             </CardHeader>
             
             <CardContent>
-              <div className="bg-slate-50 dark:bg-slate-700/50 rounded-lg p-4 max-w-md mx-auto mb-6">
-                <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Score Breakdown</h4>
-                <div className="space-y-2">
-                  {activeQuiz.questions.map((question, index) => {
-                    const isCorrect = answers[question.id] === question.correctOption;
-                    return (
-                      <div key={question.id} className="flex justify-between items-center">
-                        <span className="text-xs text-slate-600 dark:text-slate-400">Q{index + 1}: {question.question.substring(0, 30)}...</span>
-                        <span className={`text-xs font-medium flex items-center ${
-                          isCorrect 
-                            ? "text-green-600 dark:text-green-400" 
-                            : "text-red-600 dark:text-red-400"
-                        }`}>
-                          {isCorrect 
-                            ? <><Check className="h-3 w-3 mr-1" /> Correct</> 
-                            : <><X className="h-3 w-3 mr-1" /> Incorrect</>}
-                        </span>
-                      </div>
-                    );
-                  })}
+              <div className="flex flex-col items-center justify-center py-6">
+                <div className="relative w-48 h-48 mb-4">
+                  <div className="w-full h-full rounded-full flex items-center justify-center border-8 border-primary-100 dark:border-primary-900/30">
+                    <div className="text-center">
+                      <span className="block text-4xl font-bold text-primary-600 dark:text-primary-400">
+                        {score.percentage}%
+                      </span>
+                      <span className="text-slate-500 dark:text-slate-400 text-sm">
+                        Score
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <svg className="absolute top-0 left-0 w-full h-full" viewBox="0 0 100 100">
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="40"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="8"
+                      strokeDasharray="251.2"
+                      strokeDashoffset={251.2 - (251.2 * score.percentage) / 100}
+                      className="text-primary-600 dark:text-primary-500 transform -rotate-90 origin-center"
+                    />
+                  </svg>
                 </div>
-              </div>
-              
-              <div className="flex flex-col sm:flex-row justify-center gap-4 pt-2">
-                <Button 
-                  className="bg-primary-600 hover:bg-primary-700 text-white font-medium" 
-                  onClick={restartQuiz}
-                  size="lg"
-                >
-                  Start New Quiz
-                </Button>
-                <Button 
-                  variant="outline" 
-                  className="border-amber-500 text-amber-600 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-500 dark:hover:bg-amber-950/30 font-medium"
-                  onClick={() => {
-                    setQuizState("quiz");
-                    setCurrentQuestionIndex(0);
-                    setReviewMode(true);
-                  }}
-                  size="lg"
-                >
-                  <Award className="h-5 w-5 mr-2" />
-                  Review Answers & Explanations
-                </Button>
+                
+                <div className="flex gap-8 mt-2">
+                  <div className="text-center">
+                    <span className="block text-xl font-semibold text-green-600 dark:text-green-500">
+                      {score.correct}
+                    </span>
+                    <span className="text-sm text-slate-500 dark:text-slate-400">
+                      Correct
+                    </span>
+                  </div>
+                  
+                  <div className="text-center">
+                    <span className="block text-xl font-semibold text-red-600 dark:text-red-500">
+                      {score.total - score.correct}
+                    </span>
+                    <span className="text-sm text-slate-500 dark:text-slate-400">
+                      Wrong
+                    </span>
+                  </div>
+                  
+                  <div className="text-center">
+                    <span className="block text-xl font-semibold text-slate-800 dark:text-white">
+                      {score.total}
+                    </span>
+                    <span className="text-sm text-slate-500 dark:text-slate-400">
+                      Total
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="mt-8 flex w-full max-w-md flex-wrap gap-4">
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => {
+                      setReviewMode(true);
+                      setQuizState("quiz");
+                      setCurrentQuestionIndex(0);
+                    }}
+                  >
+                    Review Answers
+                  </Button>
+                  
+                  <Button 
+                    className="flex-1 text-black" // Changed text color to black
+                    onClick={restartQuiz}
+                  >
+                    Try Another Quiz
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
         )}
-        
-        {/* Learning Resources */}
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle className="text-md">Recommended Learning Resources</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <div className="flex items-start">
-                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                  <Book className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                </div>
-                <div className="ml-4">
-                  <h5 className="text-sm font-medium text-slate-800 dark:text-white">Indian Legal System Basics</h5>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">A comprehensive guide to understanding the structure of Indian legal system.</p>
-                  <a href="#" className="text-xs text-primary-600 dark:text-primary-400 hover:underline mt-1 inline-block">Read Article</a>
-                </div>
-              </div>
-              
-              <div className="flex items-start">
-                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
-                  <Video className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                </div>
-                <div className="ml-4">
-                  <h5 className="text-sm font-medium text-slate-800 dark:text-white">Legal Terminology Explained</h5>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Video series covering essential legal terms and their applications.</p>
-                  <a href="#" className="text-xs text-primary-600 dark:text-primary-400 hover:underline mt-1 inline-block">Watch Series</a>
-                </div>
-              </div>
-              
-              <div className="flex items-start">
-                <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
-                  <FileText className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-                </div>
-                <div className="ml-4">
-                  <h5 className="text-sm font-medium text-slate-800 dark:text-white">Court Structure in India</h5>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">PDF guide explaining the hierarchy and jurisdiction of courts in India.</p>
-                  <a href="#" className="text-xs text-primary-600 dark:text-primary-400 hover:underline mt-1 inline-block">Download PDF</a>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
     </DashboardLayout>
   );
+}
+
+// Helper function for conditional className merging
+function cn(...classes: (string | boolean | undefined)[]) {
+  return classes.filter(Boolean).join(' ');
 }

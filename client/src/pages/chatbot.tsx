@@ -7,7 +7,16 @@ import DashboardLayout from "@/components/layouts/DashboardLayout";
 import { useAuth } from "@/context/AuthContext";
 import { chatbotData } from "@/data/chatbotData";
 import { generateInitials, formatTime } from "@/lib/utils";
-import { Copy, Clipboard, MessageCircle, LinkIcon, Book, Send } from "lucide-react";
+import {
+  Copy,
+  Clipboard,
+  MessageCircle,
+  LinkIcon,
+  Book,
+  Send,
+  ThumbsUp,
+  ExternalLink,
+} from "lucide-react";
 
 type Message = {
   id: string;
@@ -34,17 +43,26 @@ export default function Chatbot() {
     },
   ]);
   const [isTyping, setIsTyping] = useState(false);
+  const [copiedText, setCopiedText] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  
+
   // Always scroll to bottom of chat
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Reset copy notification
+  useEffect(() => {
+    if (copiedText) {
+      const timer = setTimeout(() => setCopiedText(null), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [copiedText]);
+
   // Handle sending a message
   const handleSendMessage = () => {
     if (!input.trim()) return;
-    
+
     // Add user message
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -52,17 +70,17 @@ export default function Chatbot() {
       text: input,
       timestamp: new Date(),
     };
-    
+
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setIsTyping(true);
-    
+
     // Simulate AI response delay (500-1500ms)
     setTimeout(() => {
       const botResponse = getBotResponse(input);
       setMessages((prev) => [...prev, botResponse]);
       setIsTyping(false);
-      
+
       // Save last chatbot interaction to localStorage for dashboard display
       const lastChatbot = {
         question: input,
@@ -86,14 +104,16 @@ export default function Chatbot() {
     const exactMatch = chatbotData.find(
       (item) => item.question.toLowerCase() === question.toLowerCase()
     );
-    
+
     // If no exact match, look for keywords
     if (!exactMatch) {
       const questionLower = question.toLowerCase();
-      const keywordMatch = chatbotData.find((item) => 
-        item.keywords.some(keyword => questionLower.includes(keyword.toLowerCase()))
+      const keywordMatch = chatbotData.find((item) =>
+        item.keywords.some((keyword) =>
+          questionLower.includes(keyword.toLowerCase())
+        )
       );
-      
+
       if (keywordMatch) {
         return {
           id: Date.now().toString(),
@@ -104,7 +124,7 @@ export default function Chatbot() {
         };
       }
     }
-    
+
     // If exact match found, return it
     if (exactMatch) {
       return {
@@ -115,7 +135,7 @@ export default function Chatbot() {
         response: exactMatch.response,
       };
     }
-    
+
     // Default response if no match found
     return {
       id: Date.now().toString(),
@@ -123,9 +143,13 @@ export default function Chatbot() {
       text: "",
       timestamp: new Date(),
       response: {
-        answer: "I don't have specific information on that topic yet. For the most accurate legal advice, I recommend consulting with a qualified lawyer. You can use our Lawyer Recommendations feature to find legal professionals in your area.",
+        answer:
+          "I don't have specific information on that topic yet. For the most accurate legal advice, I recommend consulting with a qualified lawyer. You can use our Lawyer Recommendations feature to find legal professionals in your area.",
         acts: ["Legal Services Authorities Act"],
-        relatedQuestions: ["How do I find a lawyer?", "What questions should I ask a lawyer during consultation?"],
+        relatedQuestions: [
+          "How do I find a lawyer?",
+          "What questions should I ask a lawyer during consultation?",
+        ],
         sources: [{ name: "Indian Bar Association", url: "#" }],
       },
     };
@@ -134,7 +158,7 @@ export default function Chatbot() {
   // Copy message text to clipboard
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
-    // Could add a toast notification here
+    setCopiedText(text);
   };
 
   // Handle clicking on a related question
@@ -148,10 +172,10 @@ export default function Chatbot() {
         text: question,
         timestamp: new Date(),
       };
-      
+
       setMessages((prev) => [...prev, userMessage]);
       setIsTyping(true);
-      
+
       setTimeout(() => {
         const botResponse = getBotResponse(question);
         setMessages((prev) => [...prev, botResponse]);
@@ -163,170 +187,203 @@ export default function Chatbot() {
   return (
     <DashboardLayout title="Legal Chatbot">
       <div className="h-[calc(100vh-160px)] flex flex-col space-y-6">
-        <Card className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-6">
-          <h2 className="text-xl font-bold text-slate-800 dark:text-white">Legal Chatbot</h2>
-          <p className="text-slate-500 dark:text-slate-400 mt-1">Ask any legal question and get accurate advice</p>
+        <Card className="bg-gradient-to-r from-primary-600 to-primary-700 rounded-xl shadow-md p-6 border border-primary-500">
+          <h2 className="text-xl font-bold text-white">Legal Chatbot</h2>
+          <p className="text-primary-100 opacity-90 mt-1">
+            Ask any legal question and get accurate advice based on Indian law
+          </p>
         </Card>
-        
-        <div className="flex-1 bg-white dark:bg-slate-800 rounded-xl shadow-sm flex flex-col overflow-hidden">
+
+        <div className="flex-1 bg-gradient-to-b from-white to-slate-50 dark:from-slate-800 dark:to-slate-800/70 rounded-xl shadow-sm flex flex-col overflow-hidden border border-slate-200 dark:border-slate-700">
           {/* Chat Messages Area */}
-          <div className="flex-1 p-4 overflow-y-auto space-y-6">
+          <div className="flex-1 p-4 overflow-y-auto space-y-6 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
             {messages.map((message) => (
-              <div key={message.id} className={`flex flex-col ${message.type === "user" ? "items-end" : "items-start"}`}>
+              <div
+                key={message.id}
+                className={`flex flex-col ${
+                  message.type === "user" ? "items-end" : "items-start"
+                }`}
+              >
                 <div className="flex items-start max-w-[80%]">
                   {message.type === "bot" ? (
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback className="bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300">
+                    <Avatar className="h-9 w-9 border-2 border-primary-100 dark:border-primary-900">
+                      <AvatarFallback className="bg-gradient-to-br from-primary-500 to-primary-600 text-white font-medium">
                         L
                       </AvatarFallback>
                     </Avatar>
                   ) : null}
-                  
-                  <div className={`${message.type === "bot" ? "ml-3 bg-slate-100 dark:bg-slate-700" : "mr-3 bg-primary-600"} rounded-lg ${message.type === "bot" ? "rounded-tl-none" : "rounded-tr-none"} p-4`}>
-                    {message.text && (
-                      <p className={`${message.type === "bot" ? "text-slate-800 dark:text-slate-200" : "text-white"}`}>
+
+                  <div
+                    className={`${
+                      message.type === "bot"
+                        ? "ml-3 bg-white dark:bg-slate-700 shadow-sm border border-slate-200 dark:border-slate-600"
+                        : "mr-3 bg-gradient-to-r from-primary-600 to-primary-500 text-white shadow-md"
+                    } rounded-2xl ${
+                      message.type === "bot"
+                        ? "rounded-tl-none"
+                        : "rounded-tr-none"
+                    } p-4`}
+                  >
+                    {message.type === "bot" && message.response ? (
+                      <div className="space-y-4">
+                        <div className="prose prose-slate dark:prose-invert prose-sm">
+                          <p className="whitespace-pre-line text-black dark:text-white">
+                            {message.response.answer}
+                          </p>
+                        </div>
+
+                        {message.response.acts &&
+                          message.response.acts.length > 0 && (
+                            <div className="mt-4">
+                              <div className="flex items-center text-sm font-medium text-black dark:text-slate-300 mb-2">
+                                <Book className="h-4 w-4 mr-1 text-primary-500 dark:text-primary-400" />
+                                <span>Relevant Acts</span>
+                              </div>
+                              <div className="flex flex-wrap gap-2">
+                                {message.response.acts.map((act, index) => (
+                                  <span
+                                    key={index}
+                                    className="inline-block px-3 py-1 text-xs font-medium bg-primary-50 dark:bg-primary-900/30 text-black dark:text-primary-300 rounded-full"
+                                  >
+                                    {act}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                        {message.response.sources &&
+                          message.response.sources.length > 0 && (
+                            <div className="mt-4">
+                              <div className="flex items-center text-sm font-medium text-black dark:text-slate-300 mb-2">
+                                <LinkIcon className="h-4 w-4 mr-1 text-primary-500 dark:text-primary-400" />
+                                <span>Sources</span>
+                              </div>
+                              <div className="space-y-1">
+                                {message.response.sources.map(
+                                  (source, index) => (
+                                    <a
+                                      key={index}
+                                      href={source.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="flex items-center text-xs text-black dark:text-primary-400 hover:underline"
+                                    >
+                                      <ExternalLink className="h-3 w-3 mr-1" />
+                                      {source.name}
+                                    </a>
+                                  )
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                        {message.response.relatedQuestions &&
+                          message.response.relatedQuestions.length > 0 && (
+                            <div className="mt-4">
+                              <div className="flex items-center text-sm font-medium text-black dark:text-slate-300 mb-2">
+                                <MessageCircle className="h-4 w-4 mr-1 text-primary-500 dark:text-primary-400" />
+                                <span>Related Questions</span>
+                              </div>
+                              <div className="space-y-1">
+                                {message.response.relatedQuestions.map(
+                                  (question, index) => (
+                                    <button
+                                      key={index}
+                                      onClick={() =>
+                                        handleRelatedQuestion(question)
+                                      }
+                                      className="block w-full text-left text-xs py-1.5 px-3 rounded-md bg-slate-100 dark:bg-slate-600 text-black dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-500 transition-colors"
+                                    >
+                                      {question}
+                                    </button>
+                                  )
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                        <div className="flex justify-between items-center mt-4 pt-2 border-t border-slate-100 dark:border-slate-600">
+                          <span className="text-xs text-black dark:text-slate-500">
+                            {formatTime(message.timestamp)}
+                          </span>
+                          <button
+                            onClick={() =>
+                              message.response &&
+                              copyToClipboard(message.response.answer)
+                            }
+                            className="flex items-center text-xs text-black dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+                          >
+                            {copiedText === (message.response?.answer || "") ? (
+                              <>
+                                <Clipboard className="h-3.5 w-3.5 mr-1" />
+                                Copied!
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5 mr-1" />
+                                Copy
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-black dark:text-white">
                         {message.text}
                       </p>
                     )}
-                    
-                    {message.response && (
-                      <div className="space-y-3">
-                        <p className="text-slate-800 dark:text-slate-200">
-                          {message.response.answer}
-                        </p>
-                        
-                        {message.response.acts && message.response.acts.length > 0 && (
-                          <div className="pt-2 border-t border-slate-200 dark:border-slate-600">
-                            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Relevant Acts:</p>
-                            <p className="text-sm text-slate-600 dark:text-slate-300">
-                              {message.response.acts.join(" | ")}
-                            </p>
-                          </div>
-                        )}
-                        
-                        {message.response.relatedQuestions && message.response.relatedQuestions.length > 0 && (
-                          <div className="pt-2 border-t border-slate-200 dark:border-slate-600">
-                            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Related Questions:</p>
-                            <div className="mt-2 space-y-2">
-                              {message.response.relatedQuestions.map((question, index) => (
-                                <button 
-                                  key={index}
-                                  onClick={() => handleRelatedQuestion(question)}
-                                  className="text-sm text-primary-600 dark:text-primary-400 hover:underline block text-left"
-                                >
-                                  {question}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        
-                        {message.response.sources && message.response.sources.length > 0 && (
-                          <div className="pt-2 border-t border-slate-200 dark:border-slate-600">
-                            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Sources:</p>
-                            <div className="mt-1">
-                              {message.response.sources.map((source, index) => (
-                                <a 
-                                  key={index}
-                                  href={source.url}
-                                  className="text-sm text-primary-600 dark:text-primary-400 hover:underline block"
-                                >
-                                  {source.name}
-                                </a>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        
-                        <div className="flex justify-end pt-2">
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={() => copyToClipboard(message.response.answer)}
-                            className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                          >
-                            <Copy className="h-3 w-3 mr-1" />
-                            Copy
-                          </Button>
-                        </div>
-                      </div>
-                    )}
                   </div>
-                  
-                  {message.type === "user" ? (
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback className="bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300">
-                        {generateInitials(user?.name || "")}
-                      </AvatarFallback>
-                    </Avatar>
-                  ) : null}
                 </div>
-                
-                <span className={`text-xs text-slate-500 dark:text-slate-400 ${message.type === "user" ? "mr-12" : "ml-12"} mt-1`}>
-                  {formatTime(message.timestamp)}
-                </span>
+
+                <div className="mx-12 mt-1">
+                  {message.type === "user" && (
+                    <span className="text-xs text-black dark:text-slate-500">
+                      {formatTime(message.timestamp)}
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
-            
+
             {isTyping && (
               <div className="flex items-start">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300">
+                <Avatar className="h-9 w-9 border-2 border-primary-100 dark:border-primary-900">
+                  <AvatarFallback className="bg-gradient-to-br from-primary-500 to-primary-600 text-white font-medium">
                     L
                   </AvatarFallback>
                 </Avatar>
-                <div className="ml-3 bg-slate-100 dark:bg-slate-700 rounded-lg rounded-tl-none p-4">
+
+                <div className="ml-3 bg-white dark:bg-slate-700 shadow-sm border border-slate-200 dark:border-slate-600 rounded-2xl rounded-tl-none p-3">
                   <div className="flex space-x-1">
-                    <div className="h-2 w-2 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce"></div>
-                    <div className="h-2 w-2 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce" style={{animationDelay: "0.2s"}}></div>
-                    <div className="h-2 w-2 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce" style={{animationDelay: "0.4s"}}></div>
+                    <div className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-500 animate-bounce"></div>
+                    <div className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-500 animate-bounce [animation-delay:0.2s]"></div>
+                    <div className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-500 animate-bounce [animation-delay:0.4s]"></div>
                   </div>
                 </div>
               </div>
             )}
-            
+
             <div ref={messagesEndRef} />
           </div>
-          
+
           {/* Chat Input Area */}
-          <div className="border-t border-slate-200 dark:border-slate-700 p-4">
+          <div className="p-4 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
             <div className="flex space-x-2">
               <Input
-                type="text"
-                placeholder="Type your legal question..."
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyPress}
-                className="flex-1 p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
+                onKeyPress={handleKeyPress}
+                placeholder="Type your legal query here..."
+                className="flex-1 bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-black dark:text-white placeholder:text-slate-500"
               />
-              <Button 
+              <Button
                 onClick={handleSendMessage}
-                className="bg-primary-600 hover:bg-primary-700 text-white font-medium py-3 px-4 rounded-lg"
+                size="icon"
+                className="bg-primary-600 hover:bg-primary-700 text-white rounded-full w-10 h-10 flex-shrink-0"
               >
                 <Send className="h-5 w-5" />
               </Button>
-            </div>
-            <div className="mt-2 flex justify-between px-2">
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Ask specific questions for better results
-              </p>
-              <div className="flex space-x-2">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-                  onClick={() => setMessages([
-                    {
-                      id: "welcome",
-                      type: "bot",
-                      text: "Hello! I'm your LawMate assistant. How can I help you with your legal questions today?",
-                      timestamp: new Date(),
-                    },
-                  ])}
-                >
-                  <MessageCircle className="h-4 w-4" />
-                </Button>
-              </div>
             </div>
           </div>
         </div>

@@ -10,39 +10,86 @@ import { Input } from "@/components/ui/input";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Loader2 } from "lucide-react";
 import { insertUserSchema } from "@shared/schema";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-// Extend the insert schema with additional validation
-const loginSchema = insertUserSchema;
-const registerSchema = insertUserSchema;
+// Validation patterns for Aadhar and VoterID
+const aadharPattern = /^\d{12}$/;
+const voterIdPattern = /^[A-Z]{3}\d{7}$/;
+
+// Create the extended schema
+const formSchema = insertUserSchema.extend({
+  idType: z.enum(["aadhar", "voterid"]),
+  idNumber: z.string().refine((val) => {
+    return val.length > 0;
+  }, {
+    message: "ID number is required"
+  })
+});
 
 export default function AuthPage() {
   const [activeTab, setActiveTab] = useState<"login" | "register">("login");
   const { user, loginMutation, registerMutation } = useAuth();
+  const [idValidationError, setIdValidationError] = useState<string | null>(null);
 
   // We'll handle the redirect after all hooks are called
 
-  const loginForm = useForm<z.infer<typeof loginSchema>>({
-    resolver: zodResolver(loginSchema),
+  const loginForm = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
     defaultValues: {
       username: "",
       password: "",
+      idType: "aadhar",
+      idNumber: "",
     },
   });
 
-  const registerForm = useForm<z.infer<typeof registerSchema>>({
-    resolver: zodResolver(registerSchema),
+  const registerForm = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
     defaultValues: {
       username: "",
       password: "",
+      idType: "aadhar",
+      idNumber: "",
     },
   });
 
-  const onLoginSubmit = (data: z.infer<typeof loginSchema>) => {
-    loginMutation.mutate(data);
+  // Helper to show ID field format hint based on selected ID type
+  const getIdHint = (idType: string) => {
+    if (idType === "aadhar") {
+      return "12-digit Aadhar number";
+    } else if (idType === "voterid") {
+      return "Voter ID in format ABC1234567";
+    }
+    return "";
   };
 
-  const onRegisterSubmit = (data: z.infer<typeof registerSchema>) => {
-    registerMutation.mutate(data);
+  // Validate ID based on type
+  const validateId = (idType: string, idNumber: string): boolean => {
+    setIdValidationError(null);
+    
+    if (idType === "aadhar" && !aadharPattern.test(idNumber)) {
+      setIdValidationError("Aadhar number must be 12 digits");
+      return false;
+    }
+    
+    if (idType === "voterid" && !voterIdPattern.test(idNumber)) {
+      setIdValidationError("Voter ID must be in format ABC1234567");
+      return false;
+    }
+    
+    return true;
+  };
+
+  const onLoginSubmit = (data: z.infer<typeof formSchema>) => {
+    if (validateId(data.idType, data.idNumber)) {
+      loginMutation.mutate(data);
+    }
+  };
+
+  const onRegisterSubmit = (data: z.infer<typeof formSchema>) => {
+    if (validateId(data.idType, data.idNumber)) {
+      registerMutation.mutate(data);
+    }
   };
 
   // After all hooks are called, we can redirect if the user is logged in
@@ -68,7 +115,7 @@ export default function AuthPage() {
               <TabsTrigger value="register">Register</TabsTrigger>
             </TabsList>
             
-            <TabsContent value="login" className="bg-white dark:bg-slate-800 rounded-xl shadow-lg p-6 space-y-6">
+            <TabsContent value="login" className="bg-white dark:bg-slate-800 rounded-xl shadow-lg p-6 space-y-6">              
               <Form {...loginForm}>
                 <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
                   <FormField
@@ -104,6 +151,64 @@ export default function AuthPage() {
                           />
                         </FormControl>
                         <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={loginForm.control}
+                    name="idType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>ID Type</FormLabel>
+                        <Select 
+                          onValueChange={(value) => {
+                            field.onChange(value);
+                            loginForm.setValue("idNumber", ""); // Reset ID number when type changes
+                            setIdValidationError(null);
+                          }} 
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700">
+                              <SelectValue placeholder="Select ID type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="aadhar">Aadhar Card</SelectItem>
+                            <SelectItem value="voterid">Voter ID</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={loginForm.control}
+                    name="idNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>ID Number</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder={getIdHint(loginForm.watch("idType"))}
+                            className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
+                            {...field} 
+                            onChange={(e) => {
+                              field.onChange(e);
+                              if (idValidationError) {
+                                // Clear error when user types
+                                setIdValidationError(null);
+                              }
+                            }}
+                          />
+                        </FormControl>
+                        {idValidationError ? (
+                          <p className="text-sm font-medium text-destructive mt-1">{idValidationError}</p>
+                        ) : (
+                          <FormMessage />
+                        )}
                       </FormItem>
                     )}
                   />
@@ -158,6 +263,64 @@ export default function AuthPage() {
                           />
                         </FormControl>
                         <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={registerForm.control}
+                    name="idType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>ID Type</FormLabel>
+                        <Select 
+                          onValueChange={(value) => {
+                            field.onChange(value);
+                            registerForm.setValue("idNumber", ""); // Reset ID number when type changes
+                            setIdValidationError(null);
+                          }} 
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700">
+                              <SelectValue placeholder="Select ID type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="aadhar">Aadhar Card</SelectItem>
+                            <SelectItem value="voterid">Voter ID</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={registerForm.control}
+                    name="idNumber"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>ID Number</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder={getIdHint(registerForm.watch("idType"))}
+                            className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
+                            {...field} 
+                            onChange={(e) => {
+                              field.onChange(e);
+                              if (idValidationError) {
+                                // Clear error when user types
+                                setIdValidationError(null);
+                              }
+                            }}
+                          />
+                        </FormControl>
+                        {idValidationError ? (
+                          <p className="text-sm font-medium text-destructive mt-1">{idValidationError}</p>
+                        ) : (
+                          <FormMessage />
+                        )}
                       </FormItem>
                     )}
                   />
