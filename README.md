@@ -84,4 +84,12 @@ The server listens on the host-provided `PORT` and binds to all network interfac
 
 ### Using Vercel for the frontend and Render for the API
 
-This split is possible, but it is **not configured out of the box**. The frontend currently calls relative `/api/...` routes and relies on same-origin session cookies, while the production Express server also serves the frontend. A split deployment needs an API proxy or frontend API base URL, plus correctly configured cross-origin/session cookies if requests cross origins. Deploying the complete app as one Render Web Service avoids that extra configuration.
+The repository includes a Vercel configuration for deploying the static frontend while proxying `/api/...` requests to the Render service at `https://legalease-g6xd.onrender.com`. The proxy keeps API requests on the Vercel origin, which lets the app use its existing relative API URLs and session cookies.
+
+1. Deploy the full application to Render using the steps above and confirm the service is available.
+2. Import this repository into Vercel.
+3. Use the repository root, set the build command to `npm run build`, and set the output directory to `dist/public`. The repository's `vercel.json` also declares these build settings.
+4. Deploy. Keep `MONGODB_URI`, `SESSION_SECRET`, and `GROQ_API_KEY` in Render's environment settings; they are used by the Express API, not the static frontend.
+5. Test registration and login on the Vercel deployment. If using a custom domain, add it to the Vercel project after the deployment is working.
+
+Deploying the full application as one Render Web Service remains the simpler option.

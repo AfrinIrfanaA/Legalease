@@ -133,6 +133,7 @@ export default function AuthPage() {
                         <FormLabel>{t("username")}</FormLabel>
                         <FormControl>
                           <Input 
+                            autoComplete="username"
                             placeholder={t("enterUsername")}
                             className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                             {...field} 
@@ -282,6 +283,7 @@ export default function AuthPage() {
                         <FormLabel>{t("username")}</FormLabel>
                         <FormControl>
                           <Input 
+                            autoComplete="username"
                             placeholder={t("chooseUsername")}
                             className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                             {...field} 

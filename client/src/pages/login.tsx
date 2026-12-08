@@ -97,6 +97,7 @@ export default function Login() {
                         <FormLabel>{t("idNumber")}</FormLabel>
                     <FormControl>
                       <Input 
+                        autoComplete="username"
                         placeholder={t("idNumber")}
                         className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                         {...field} 
