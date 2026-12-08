@@ -84,7 +84,7 @@ The server listens on the host-provided `PORT` and binds to all network interfac
 
 ### Using Vercel for the frontend and Render for the API
 
-The repository includes a Vercel configuration for deploying the static frontend while proxying `/api/...` requests to the Render service at `https://legalease-g6xd.onrender.com`. The proxy keeps API requests on the Vercel origin, which lets the app use its existing relative API URLs and session cookies.
+The repository includes a Vercel configuration for deploying the static frontend while proxying `/api/...` requests to the Render service at `https://legalease-afi8.onrender.com`. The proxy keeps API requests on the Vercel origin, which lets the app use its existing relative API URLs and session cookies.
 
 1. Deploy the full application to Render using the steps above and confirm the service is available.
 2. Import this repository into Vercel.
