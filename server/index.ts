@@ -68,9 +68,9 @@ app.use((req, res, next) => {
   // Modification for Windows compatibility
   const port = Number(process.env.PORT || 5000);
   server.listen({
-    port, 
-    host: "127.0.0.1",  // Changed from 0.0.0.0 to 127.0.0.1 for Windows compatibility
+    port,
+    host: "0.0.0.0",
   }, () => {
-    log(`serving on port ${port} - http://127.0.0.1:${port}`);
+    log(`serving on port ${port}`);
   });
 })();
