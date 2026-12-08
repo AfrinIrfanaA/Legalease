@@ -8,9 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AuthLayout from "@/components/layouts/AuthLayout";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/hooks/use-auth";
 import { isValidID } from "@/lib/utils";
 import { useState } from "react";
+import { useAppTranslation, useIdentityTypeTranslation } from "@/lib/app-i18n";
 
 const registerSchema = z.object({
   name: z.string().min(3, "Name must be at least 3 characters"),
@@ -26,8 +27,10 @@ const registerSchema = z.object({
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export default function Register() {
+  const t = useAppTranslation();
+  const identityLabel = useIdentityTypeTranslation();
   const [_, setLocation] = useLocation();
-  const { register } = useAuth();
+  const { registerMutation } = useAuth();
   const [error, setError] = useState<string | null>(null);
 
   const form = useForm<RegisterFormValues>({
@@ -52,14 +55,15 @@ export default function Register() {
 
     // Attempt registration
     try {
-      register(data.name, data.idType, data.id, data.password);
-      setLocation("/dashboard");
+      registerMutation.mutate({
+        username: data.id,
+        password: data.password,
+        idType: data.idType === "voter" ? "voterid" : "aadhar",
+        idNumber: data.id,
+        role: "user",
+      }, { onSuccess: () => setLocation("/dashboard") });
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("Registration failed. Please try again.");
-      }
+      setError(err instanceof Error ? err.message : "Registration failed. Please try again.");
     }
   };
 
@@ -67,8 +71,8 @@ export default function Register() {
     <AuthLayout>
       <Tabs defaultValue="register" className="w-full">
         <TabsList className="grid w-full grid-cols-2 mb-6">
-          <TabsTrigger value="login" onClick={() => setLocation("/login")}>Login</TabsTrigger>
-          <TabsTrigger value="register">Register</TabsTrigger>
+          <TabsTrigger value="login" onClick={() => setLocation("/login")}>{t("login")}</TabsTrigger>
+          <TabsTrigger value="register">{t("register")}</TabsTrigger>
         </TabsList>
         
         <TabsContent value="register" className="bg-white dark:bg-slate-800 rounded-b-xl shadow-lg p-6 space-y-6">
@@ -79,10 +83,10 @@ export default function Register() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Full Name</FormLabel>
+                        <FormLabel>{t("fullName")}</FormLabel>
                     <FormControl>
                       <Input 
-                        placeholder="Enter your full name" 
+                        placeholder={t("fullName")}
                         className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                         {...field} 
                       />
@@ -97,19 +101,19 @@ export default function Register() {
                 name="idType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>ID Type</FormLabel>
+                        <FormLabel>{t("idType")}</FormLabel>
                     <Select 
                       onValueChange={field.onChange} 
                       defaultValue={field.value}
                     >
                       <FormControl>
                         <SelectTrigger className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700">
-                          <SelectValue placeholder="Select ID type" />
+                          <SelectValue placeholder={t("selectIdType")} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="aadhar">Aadhar Card</SelectItem>
-                        <SelectItem value="voter">Voter ID</SelectItem>
+                        <SelectItem value="aadhar">{identityLabel("aadhar")}</SelectItem>
+                        <SelectItem value="voter">{identityLabel("voterid")}</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -122,10 +126,10 @@ export default function Register() {
                 name="id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>ID Number</FormLabel>
+                        <FormLabel>{t("idNumber")}</FormLabel>
                     <FormControl>
                       <Input 
-                        placeholder="Enter your ID number" 
+                        placeholder={t("idNumber")}
                         className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                         {...field} 
                       />
@@ -143,11 +147,11 @@ export default function Register() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                        <FormLabel>{t("password")}</FormLabel>
                     <FormControl>
                       <Input 
                         type="password"
-                        placeholder="Create a password" 
+                        placeholder={t("createPassword")}
                         className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                         {...field} 
                       />
@@ -162,7 +166,7 @@ export default function Register() {
                 name="confirmPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Confirm Password</FormLabel>
+                        <FormLabel>{t("confirmPassword")}</FormLabel>
                     <FormControl>
                       <Input 
                         type="password"

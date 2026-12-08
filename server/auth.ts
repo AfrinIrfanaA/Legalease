@@ -29,10 +29,12 @@ async function comparePasswords(supplied: string, stored: string) {
 }
 
 export async function setupAuth(app: Express) {
+  await storage.connect();
   const sessionSettings: session.SessionOptions = {
     secret: process.env.SESSION_SECRET || "lawmate-secret-key",
     resave: false,
     saveUninitialized: false,
+    store: storage.sessionStore,
     cookie: {
       maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
     }
@@ -70,21 +72,26 @@ export async function setupAuth(app: Express) {
 
   app.post("/api/register", async (req, res, next) => {
     try {
-      const existingUser = await storage.getUserByUsername(req.body.username);
+      const username = String(req.body.username || "").trim();
+      const password = String(req.body.password || "");
+      if (!username || password.length < 6) {
+        return res.status(400).json({ message: "Username and a password of at least 6 characters are required" });
+      }
+      const existingUser = await storage.getUserByUsername(username);
       if (existingUser) {
         return res.status(400).json({ message: "Username already exists" });
       }
 
-      const hashedPassword = await hashPassword(req.body.password);
+      const hashedPassword = await hashPassword(password);
       const user = await storage.createUser({
         ...req.body,
+        username,
         password: hashedPassword,
       });
 
       req.login(user, (err) => {
         if (err) return next(err);
-        // Omit password from response
-        const { password, ...userResponse } = user;
+        const { password, idNumber, ...userResponse } = user;
         res.status(201).json(userResponse);
       });
     } catch (error) {
@@ -99,10 +106,19 @@ export async function setupAuth(app: Express) {
         return res.status(401).json({ message: "Invalid username or password" });
       }
       
-      req.login(user, (err) => {
+      req.login(user, async (err) => {
         if (err) return next(err);
-        // Omit password from response
-        const { password, ...userResponse } = user;
+        try {
+          await storage.addLoginHistory({
+            userId: user.id,
+            timestamp: new Date().toISOString(),
+            action: "login",
+            userAgent: String(req.get("user-agent") || "Unknown browser").slice(0, 300),
+          });
+        } catch (historyError) {
+          console.error("Unable to record login history:", historyError);
+        }
+        const { password, idNumber, ...userResponse } = user;
         res.status(200).json(userResponse);
       });
     })(req, res, next);
@@ -117,8 +133,7 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/user", (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    // Omit password from response
-    const { password, ...userResponse } = req.user as SelectUser;
+    const { password, idNumber, ...userResponse } = req.user as SelectUser;
     res.json(userResponse);
   });
 }

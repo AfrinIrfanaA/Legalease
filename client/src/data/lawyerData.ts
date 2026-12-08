@@ -11,8 +11,11 @@ export type Lawyer = {
   languages: string[];
   cases: number;
   expertise: string[];
-  fee: number;
+  fee: number | null;
   cities: string[];
+  availability?: string[];
+  matchScore?: number;
+  matchReasons?: string[];
 };
 
 export const lawyers: Lawyer[] = [

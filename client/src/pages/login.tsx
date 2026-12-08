@@ -8,9 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AuthLayout from "@/components/layouts/AuthLayout";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/hooks/use-auth";
 import { isValidID } from "@/lib/utils";
 import { useState } from "react";
+import { useAppTranslation, useIdentityTypeTranslation } from "@/lib/app-i18n";
 
 const loginSchema = z.object({
   idType: z.enum(["aadhar", "voter"]),
@@ -21,8 +22,10 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function Login() {
+  const t = useAppTranslation();
+  const identityLabel = useIdentityTypeTranslation();
   const [_, setLocation] = useLocation();
-  const { login } = useAuth();
+  const { loginMutation } = useAuth();
   const [error, setError] = useState<string | null>(null);
 
   const form = useForm<LoginFormValues>({
@@ -44,21 +47,18 @@ export default function Login() {
     }
 
     // Attempt login
-    const success = login(data.idType, data.id, data.password);
-    
-    if (success) {
-      setLocation("/dashboard");
-    } else {
-      setError("Invalid credentials. Please try again.");
-    }
+    loginMutation.mutate({ username: data.id, password: data.password }, {
+      onSuccess: () => setLocation("/dashboard"),
+      onError: () => setError("Invalid credentials. Please try again."),
+    });
   };
 
   return (
     <AuthLayout>
       <Tabs defaultValue="login" className="w-full">
         <TabsList className="grid w-full grid-cols-2 mb-6">
-          <TabsTrigger value="login">Login</TabsTrigger>
-          <TabsTrigger value="register" onClick={() => setLocation("/register")}>Register</TabsTrigger>
+          <TabsTrigger value="login">{t("login")}</TabsTrigger>
+          <TabsTrigger value="register" onClick={() => setLocation("/register")}>{t("register")}</TabsTrigger>
         </TabsList>
         
         <TabsContent value="login" className="bg-white dark:bg-slate-800 rounded-b-xl shadow-lg p-6 space-y-6">
@@ -69,19 +69,19 @@ export default function Login() {
                 name="idType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>ID Type</FormLabel>
+                        <FormLabel>{t("idType")}</FormLabel>
                     <Select 
                       onValueChange={field.onChange} 
                       defaultValue={field.value}
                     >
                       <FormControl>
                         <SelectTrigger className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700">
-                          <SelectValue placeholder="Select ID type" />
+                          <SelectValue placeholder={t("selectIdType")} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="aadhar">Aadhar Card</SelectItem>
-                        <SelectItem value="voter">Voter ID</SelectItem>
+                        <SelectItem value="aadhar">{identityLabel("aadhar")}</SelectItem>
+                        <SelectItem value="voter">{identityLabel("voterid")}</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -94,10 +94,10 @@ export default function Login() {
                 name="id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>ID Number</FormLabel>
+                        <FormLabel>{t("idNumber")}</FormLabel>
                     <FormControl>
                       <Input 
-                        placeholder="Enter your ID number" 
+                        placeholder={t("idNumber")}
                         className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                         {...field} 
                       />
@@ -115,11 +115,11 @@ export default function Login() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                        <FormLabel>{t("password")}</FormLabel>
                     <FormControl>
                       <Input 
                         type="password"
-                        placeholder="Enter your password" 
+                        placeholder={t("enterPassword")}
                         className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                         {...field} 
                       />
@@ -136,7 +136,7 @@ export default function Login() {
               </Button>
               
               <div className="text-center text-sm text-slate-600 dark:text-slate-400">
-                <p>Note: This is a simulation. Use any valid format ID.</p>
+                <p>{t("idNumber")}</p>
               </div>
             </form>
           </Form>

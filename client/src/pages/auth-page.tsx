@@ -11,6 +11,7 @@ import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "
 import { Loader2 } from "lucide-react";
 import { insertUserSchema } from "@shared/schema";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAppTranslation, useIdentityTypeTranslation } from "@/lib/app-i18n";
 
 // Validation patterns for Aadhar and VoterID
 const aadharPattern = /^\d{12}$/;
@@ -18,6 +19,7 @@ const voterIdPattern = /^[A-Z]{3}\d{7}$/;
 
 // Create the extended schema
 const formSchema = insertUserSchema.extend({
+  name: z.string().optional(),
   idType: z.enum(["aadhar", "voterid"]),
   idNumber: z.string().refine((val) => {
     return val.length > 0;
@@ -25,10 +27,15 @@ const formSchema = insertUserSchema.extend({
     message: "ID number is required"
   })
 });
+const registerSchema = formSchema.extend({
+  name: z.string().trim().min(2, "Name must be at least 2 characters"),
+});
 
 export default function AuthPage() {
   const [activeTab, setActiveTab] = useState<"login" | "register">("login");
   const { user, loginMutation, registerMutation } = useAuth();
+  const t = useAppTranslation();
+  const identityLabel = useIdentityTypeTranslation();
   const [idValidationError, setIdValidationError] = useState<string | null>(null);
 
   // We'll handle the redirect after all hooks are called
@@ -43,22 +50,24 @@ export default function AuthPage() {
     },
   });
 
-  const registerForm = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const registerForm = useForm<z.infer<typeof registerSchema>>({
+    resolver: zodResolver(registerSchema),
     defaultValues: {
+      name: "",
       username: "",
       password: "",
       idType: "aadhar",
       idNumber: "",
+      role: "user",
     },
   });
 
   // Helper to show ID field format hint based on selected ID type
   const getIdHint = (idType: string) => {
     if (idType === "aadhar") {
-      return "12-digit Aadhar number";
+      return t("aadharHint");
     } else if (idType === "voterid") {
-      return "Voter ID in format ABC1234567";
+      return t("voterHint");
     }
     return "";
   };
@@ -86,7 +95,7 @@ export default function AuthPage() {
     }
   };
 
-  const onRegisterSubmit = (data: z.infer<typeof formSchema>) => {
+  const onRegisterSubmit = (data: z.infer<typeof registerSchema>) => {
     if (validateId(data.idType, data.idNumber)) {
       registerMutation.mutate(data);
     }
@@ -94,7 +103,7 @@ export default function AuthPage() {
 
   // After all hooks are called, we can redirect if the user is logged in
   if (user) {
-    return <Redirect to="/" />;
+    return <Redirect to={user.role === "lawyer" ? "/lawyer-portal" : "/"} />;
   }
 
   return (
@@ -104,15 +113,13 @@ export default function AuthPage() {
         <div className="w-full max-w-md">
           <div className="mb-8 text-center">
             <h1 className="text-3xl font-bold">LawMate</h1>
-            <p className="text-slate-600 dark:text-slate-400 mt-2">
-              Your personal legal assistant
-            </p>
+            <p className="text-slate-600 dark:text-slate-400 mt-2">{t("authTagline")}</p>
           </div>
 
           <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "login" | "register")} className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-6">
-              <TabsTrigger value="login">Login</TabsTrigger>
-              <TabsTrigger value="register">Register</TabsTrigger>
+              <TabsTrigger value="login">{t("login")}</TabsTrigger>
+              <TabsTrigger value="register">{t("register")}</TabsTrigger>
             </TabsList>
             
             <TabsContent value="login" className="bg-white dark:bg-slate-800 rounded-xl shadow-lg p-6 space-y-6">              
@@ -123,10 +130,10 @@ export default function AuthPage() {
                     name="username"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Username</FormLabel>
+                        <FormLabel>{t("username")}</FormLabel>
                         <FormControl>
                           <Input 
-                            placeholder="Enter your username" 
+                            placeholder={t("enterUsername")}
                             className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                             {...field} 
                           />
@@ -141,11 +148,11 @@ export default function AuthPage() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <FormLabel>{t("password")}</FormLabel>
                         <FormControl>
                           <Input 
                             type="password"
-                            placeholder="Enter your password" 
+                            placeholder={t("enterPassword")}
                             className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                             {...field} 
                           />
@@ -160,7 +167,7 @@ export default function AuthPage() {
                     name="idType"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>ID Type</FormLabel>
+                        <FormLabel>{t("idType")}</FormLabel>
                         <Select 
                           onValueChange={(value) => {
                             field.onChange(value);
@@ -171,12 +178,12 @@ export default function AuthPage() {
                         >
                           <FormControl>
                             <SelectTrigger className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700">
-                              <SelectValue placeholder="Select ID type" />
+                              <SelectValue placeholder={t("selectIdType")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="aadhar">Aadhar Card</SelectItem>
-                            <SelectItem value="voterid">Voter ID</SelectItem>
+                            <SelectItem value="aadhar">{identityLabel("aadhar")}</SelectItem>
+                            <SelectItem value="voterid">{identityLabel("voterid")}</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -189,7 +196,7 @@ export default function AuthPage() {
                     name="idNumber"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>ID Number</FormLabel>
+                        <FormLabel>{t("idNumber")}</FormLabel>
                         <FormControl>
                           <Input 
                             placeholder={getIdHint(loginForm.watch("idType"))}
@@ -215,13 +222,13 @@ export default function AuthPage() {
                   
                   <Button 
                     type="submit" 
-                    className="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-3 px-4 rounded-lg"
+                    className="w-full bg-primary-600 hover:bg-primary-700 text-black font-medium py-3 px-4 rounded-lg"
                     disabled={loginMutation.isPending}
                   >
                     {loginMutation.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
                     ) : null}
-                    Login
+                    {t("login")}
                   </Button>
                 </form>
               </Form>
@@ -232,13 +239,49 @@ export default function AuthPage() {
                 <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
                   <FormField
                     control={registerForm.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                          <FormLabel>{t("fullName")}</FormLabel>
+                        <FormControl>
+                          <Input placeholder={t("fullName")} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={registerForm.control}
+                    name="role"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t("accountType")}</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700">
+                              <SelectValue placeholder={t("accountType")} />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="user">{t("legalUser")}</SelectItem>
+                            <SelectItem value="lawyer">{t("lawyer")}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={registerForm.control}
                     name="username"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Username</FormLabel>
+                        <FormLabel>{t("username")}</FormLabel>
                         <FormControl>
                           <Input 
-                            placeholder="Choose a username" 
+                            placeholder={t("chooseUsername")}
                             className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                             {...field} 
                           />
@@ -253,11 +296,11 @@ export default function AuthPage() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <FormLabel>{t("password")}</FormLabel>
                         <FormControl>
                           <Input 
                             type="password"
-                            placeholder="Create a password" 
+                            placeholder={t("createPassword")}
                             className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                             {...field} 
                           />
@@ -272,7 +315,7 @@ export default function AuthPage() {
                     name="idType"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>ID Type</FormLabel>
+                        <FormLabel>{t("idType")}</FormLabel>
                         <Select 
                           onValueChange={(value) => {
                             field.onChange(value);
@@ -283,12 +326,12 @@ export default function AuthPage() {
                         >
                           <FormControl>
                             <SelectTrigger className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700">
-                              <SelectValue placeholder="Select ID type" />
+                              <SelectValue placeholder={t("selectIdType")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="aadhar">Aadhar Card</SelectItem>
-                            <SelectItem value="voterid">Voter ID</SelectItem>
+                            <SelectItem value="aadhar">{identityLabel("aadhar")}</SelectItem>
+                            <SelectItem value="voterid">{identityLabel("voterid")}</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -301,7 +344,7 @@ export default function AuthPage() {
                     name="idNumber"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>ID Number</FormLabel>
+                        <FormLabel>{t("idNumber")}</FormLabel>
                         <FormControl>
                           <Input 
                             placeholder={getIdHint(registerForm.watch("idType"))}
@@ -327,13 +370,13 @@ export default function AuthPage() {
                   
                   <Button 
                     type="submit" 
-                    className="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-3 px-4 rounded-lg"
+                    className="w-full bg-primary-600 hover:bg-primary-700 text-black font-medium py-3 px-4 rounded-lg"
                     disabled={registerMutation.isPending}
                   >
                     {registerMutation.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
                     ) : null}
-                    Register
+                    {t("register")}
                   </Button>
                 </form>
               </Form>
@@ -345,10 +388,9 @@ export default function AuthPage() {
       {/* Hero Section */}
       <div className="hidden lg:flex flex-1 bg-gradient-to-br from-blue-500 to-indigo-600 text-white p-12 items-center justify-center">
         <div className="max-w-xl">
-          <h2 className="text-4xl font-bold mb-6">Legal Assistance Made Simple</h2>
+          <h2 className="text-4xl font-bold mb-6">{t("authHeadline")}</h2>
           <p className="text-xl mb-8">
-            LawMate provides easy access to legal information, document generation,
-            and professional recommendations all in one platform.
+            {t("authDescription")}
           </p>
           <div className="space-y-4">
             <div className="flex items-start">
@@ -358,8 +400,8 @@ export default function AuthPage() {
                 </svg>
               </div>
               <div>
-                <h3 className="text-xl font-semibold mb-1">AI-Powered Legal Chatbot</h3>
-                <p>Get quick answers to your legal questions 24/7.</p>
+                <h3 className="text-xl font-semibold mb-1">{t("authFeatureChat")}</h3>
+                <p>{t("authFeatureChatDesc")}</p>
               </div>
             </div>
             <div className="flex items-start">
@@ -369,8 +411,8 @@ export default function AuthPage() {
                 </svg>
               </div>
               <div>
-                <h3 className="text-xl font-semibold mb-1">Document Generator</h3>
-                <p>Create legal documents in minutes with our templates.</p>
+                <h3 className="text-xl font-semibold mb-1">{t("documents")}</h3>
+                <p>{t("authFeatureDocsDesc")}</p>
               </div>
             </div>
             <div className="flex items-start">
@@ -380,8 +422,8 @@ export default function AuthPage() {
                 </svg>
               </div>
               <div>
-                <h3 className="text-xl font-semibold mb-1">Lawyer Recommendations</h3>
-                <p>Find the right legal professional for your specific needs.</p>
+                <h3 className="text-xl font-semibold mb-1">{t("authFeatureLawyer")}</h3>
+                <p>{t("authFeatureLawyerDesc")}</p>
               </div>
             </div>
           </div>

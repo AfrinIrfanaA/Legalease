@@ -3,8 +3,10 @@ import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useTheme } from "@/components/ThemeProvider";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/hooks/use-auth";
 import { generateInitials } from "@/lib/utils";
+import { useAppTranslation, type AppMessageKey } from "@/lib/app-i18n";
+import { useToast } from "@/hooks/use-toast";
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -16,7 +18,7 @@ import {
   Moon, Sun, Home, MessageSquare, FileText, 
   BarChart2, Users, HelpCircle, Settings, 
   ChevronDown, Menu, X, LogOut, User, 
-  Bell, Search, Shield 
+  Bell, Search, Shield, History
 } from "lucide-react";
 import image from "./law.png";
 interface DashboardLayoutProps {
@@ -25,20 +27,24 @@ interface DashboardLayoutProps {
 }
 
 const NAVIGATION_ITEMS = [
-  { name: "Dashboard", href: "/dashboard", icon: Home },
-  { name: "Legal Chatbot", href: "/chatbot", icon: MessageSquare },
-  { name: "Document Generator", href: "/document-generator", icon: FileText },
-  { name: "Success Predictor", href: "/success-predictor", icon: BarChart2 },
-  { name: "Lawyer Recommendations", href: "/lawyer-recommendations", icon: Users },
-  { name: "Legal Quiz", href: "/legal-quiz", icon: HelpCircle },
-  { name: "Settings", href: "/settings", icon: Settings },
-];
+  { name: "dashboard", href: "/dashboard", icon: Home },
+  { name: "chatbot", href: "/chatbot", icon: MessageSquare },
+  { name: "chatHistory", href: "/chat-history", icon: History },
+  { name: "documents", href: "/document-generator", icon: FileText },
+  { name: "predictor", href: "/success-predictor", icon: BarChart2 },
+  { name: "lawyers", href: "/lawyer-recommendations", icon: Users },
+  { name: "quiz", href: "/legal-quiz", icon: HelpCircle },
+  { name: "settings", href: "/settings", icon: Settings },
+] satisfies Array<{ name: AppMessageKey; href: string; icon: typeof Home }>;
 
 export default function DashboardLayout({ children, title }: DashboardLayoutProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [location] = useLocation();
   const { theme, setTheme } = useTheme();
-  const { user, logout } = useAuth();
+  const t = useAppTranslation();
+  const { toast } = useToast();
+  const { user, logoutMutation } = useAuth();
+  const logout = () => logoutMutation.mutate();
   
   // Close mobile menu on location change
   useEffect(() => {
@@ -58,8 +64,24 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
   }, []);
 
   // Toggle theme function
-  const toggleTheme = () => {
-    setTheme(theme === "dark" ? "light" : "dark");
+  const toggleTheme = async () => {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    try {
+      const currentResponse = await fetch("/api/settings", { credentials: "include", cache: "no-store" });
+      if (!currentResponse.ok) throw new Error("Could not load preferences");
+      const current = await currentResponse.json();
+      const saveResponse = await fetch("/api/settings", {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...current, theme: nextTheme }),
+      });
+      if (!saveResponse.ok) throw new Error("Could not save theme preference");
+    } catch (error) {
+      console.error("Failed to persist theme change", error);
+      toast({ title: "Theme saved on this device", description: "Cloud sync failed; the change is stored locally.", variant: "destructive" });
+    }
   };
 
   return (
@@ -79,7 +101,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
             </div>
             <div>
               <h1 className="text-xl font-bold text-slate-800 dark:text-white">LawMate</h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Your personal legal assistant</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{t("legalChatbotDesc")}</p>
             </div>
           </div>
         </div>
@@ -89,7 +111,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input 
               type="text" 
-              placeholder="Search..." 
+              placeholder={t("search")}
               className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-600 focus:border-transparent"
             />
           </div>
@@ -97,10 +119,10 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
         
         <nav className="p-4 space-y-1.5 flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
           <div className="mb-3 px-3 py-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Main Menu</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("mainMenu")}</h3>
           </div>
           
-          {NAVIGATION_ITEMS.map((item) => {
+          {[...(user?.role === "lawyer" ? [{ name: "lawyerPortal" as const, href: "/lawyer-portal", icon: Shield }] : []), ...NAVIGATION_ITEMS].map((item) => {
             const isActive = location === item.href;
             const Icon = item.icon;
             
@@ -121,24 +143,24 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
                 }`}>
                   <Icon className="h-4 w-4" />
                 </div>
-                {item.name}
+                {t(item.name)}
                 
-                {item.name === "Legal Chatbot" && (
-                  <span className="ml-auto bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs px-2 py-0.5 rounded-full">New</span>
+                {item.name === "chatbot" && (
+                  <span className="ml-auto bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs px-2 py-0.5 rounded-full">{t("new")}</span>
                 )}
               </Link>
             );
           })}
           
           <div className="mt-8 mb-3 px-3 py-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Resources</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("resources")}</h3>
           </div>
           
           <div className="p-4 mx-2 rounded-xl bg-gradient-to-br from-primary-50 to-white dark:from-primary-900/20 dark:to-slate-800 border border-primary-100 dark:border-primary-900/30 shadow-sm">
-            <h4 className="font-medium text-slate-800 dark:text-white text-sm">Need expert help?</h4>
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">Connect with specialized lawyers in your area</p>
+            <h4 className="font-medium text-slate-800 dark:text-white text-sm">{t("needExpert")}</h4>
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{t("connectSpecialists")}</p>
             <Button size="sm" variant="default" className="mt-3 w-full text-xs bg-primary-600 hover:bg-primary-700">
-              Find a Lawyer
+              {t("findLawyer")}
             </Button>
           </div>
         </nav>
@@ -149,11 +171,11 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
               <div className="flex items-center p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700/50 cursor-pointer transition-colors">
                 <Avatar className="h-10 w-10 border-2 border-white dark:border-slate-700 shadow-sm">
                   <AvatarFallback className="bg-gradient-to-br from-primary-100 to-primary-200 dark:from-primary-900 dark:to-primary-800 text-primary-700 dark:text-primary-300 font-medium">
-                    {generateInitials(user?.name || "")}
+                    {generateInitials(user?.name || user?.username || "")}
                   </AvatarFallback>
                 </Avatar>
                 <div className="ml-3 flex-1 min-w-0">
-                  <p className="text-sm font-medium text-slate-800 dark:text-white truncate">{user?.name || "User"}</p>
+                  <p className="text-sm font-medium text-slate-800 dark:text-white truncate">{user?.name || user?.username || "User"}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 truncate">ID: {user?.id || "12345"}</p>
                 </div>
                 
@@ -166,7 +188,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
                   <div className="p-1.5 rounded-lg bg-blue-100 dark:bg-blue-900/30 mr-2">
                     <User className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                   </div>
-                  <span>My Profile</span>
+                  <span>{t("myProfile")}</span>
                 </DropdownMenuItem>
               </Link>
               <Link href="/settings">
@@ -174,7 +196,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
                   <div className="p-1.5 rounded-lg bg-purple-100 dark:bg-purple-900/30 mr-2">
                     <Settings className="h-4 w-4 text-purple-600 dark:text-purple-400" />
                   </div>
-                  <span>Settings</span>
+                  <span>{t("settings")}</span>
                 </DropdownMenuItem>
               </Link>
               <DropdownMenuSeparator className="my-1 bg-slate-200 dark:bg-slate-700" />
@@ -185,7 +207,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
                 <div className="p-1.5 rounded-lg bg-red-100 dark:bg-red-900/30 mr-2">
                   <LogOut className="h-4 w-4 text-red-600 dark:text-red-400" />
                 </div>
-                <span>Logout</span>
+                <span>{t("logout")}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -214,7 +236,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
                 </div>
                 <div>
                   <h1 className="text-xl font-bold text-slate-800 dark:text-white">LawMate</h1>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Your personal legal assistant</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{t("legalChatbotDesc")}</p>
                 </div>
               </div>
               
@@ -229,7 +251,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input 
                 type="text" 
-                placeholder="Search..." 
+                placeholder={t("search")}
                 className="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-600 focus:border-transparent"
               />
             </div>
@@ -237,10 +259,10 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
           
           <nav className="p-4 space-y-1.5 flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
             <div className="mb-3 px-3 py-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Main Menu</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("mainMenu")}</h3>
             </div>
             
-            {NAVIGATION_ITEMS.map((item) => {
+            {[...(user?.role === "lawyer" ? [{ name: "lawyerPortal" as const, href: "/lawyer-portal", icon: Shield }] : []), ...NAVIGATION_ITEMS].map((item) => {
               const isActive = location === item.href;
               const Icon = item.icon;
               
@@ -262,24 +284,24 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
                   }`}>
                     <Icon className="h-4 w-4" />
                   </div>
-                  {item.name}
+                  {t(item.name)}
                   
-                  {item.name === "Legal Chatbot" && (
-                    <span className="ml-auto bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs px-2 py-0.5 rounded-full">New</span>
+                  {item.name === "chatbot" && (
+                    <span className="ml-auto bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs px-2 py-0.5 rounded-full">{t("new")}</span>
                   )}
                 </Link>
               );
             })}
             
             <div className="mt-8 mb-3 px-3 py-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Resources</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("resources")}</h3>
             </div>
             
             <div className="p-4 mx-2 rounded-xl bg-gradient-to-br from-primary-50 to-white dark:from-primary-900/20 dark:to-slate-800 border border-primary-100 dark:border-primary-900/30 shadow-sm">
-              <h4 className="font-medium text-slate-800 dark:text-white text-sm">Need expert help?</h4>
-              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">Connect with specialized lawyers in your area</p>
+              <h4 className="font-medium text-slate-800 dark:text-white text-sm">{t("needExpert")}</h4>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{t("connectSpecialists")}</p>
               <Button size="sm" variant="default" className="mt-3 w-full text-xs bg-primary-600 hover:bg-primary-700">
-                Find a Lawyer
+                {t("findLawyer")}
               </Button>
             </div>
           </nav>
@@ -288,18 +310,18 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
             <div className="flex items-center p-2">
               <Avatar className="h-10 w-10 border-2 border-white dark:border-slate-700 shadow-sm">
                 <AvatarFallback className="bg-gradient-to-br from-primary-100 to-primary-200 dark:from-primary-900 dark:to-primary-800 text-primary-700 dark:text-primary-300 font-medium">
-                  {generateInitials(user?.name || "")}
+                  {generateInitials(user?.name || user?.username || "")}
                 </AvatarFallback>
               </Avatar>
               <div className="ml-3">
-                <p className="text-sm font-medium text-slate-800 dark:text-white">{user?.name || "User"}</p>
+                <p className="text-sm font-medium text-slate-800 dark:text-white">{user?.name || user?.username || "User"}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">ID: {user?.id || "12345"}</p>
               </div>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Button variant="outline" size="sm" onClick={logout} className="text-red-600 dark:text-red-400 border-red-200 dark:border-red-900/30 hover:bg-red-50 dark:hover:bg-red-900/10">
                 <LogOut className="h-4 w-4 mr-1.5" />
-                Logout
+                {t("logout")}
               </Button>
               <Button 
                 variant="outline" 
@@ -308,7 +330,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
                 className="border-slate-200 dark:border-slate-700"
               >
                 {theme === "dark" ? <Sun className="h-4 w-4 mr-1.5" /> : <Moon className="h-4 w-4 mr-1.5" />}
-                {theme === "dark" ? "Light" : "Dark"}
+                {theme === "dark" ? t("light") : t("dark")}
               </Button>
             </div>
           </div>
@@ -364,7 +386,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
               
               <Avatar className="h-8 w-8 border-2 border-white dark:border-slate-700 shadow-sm">
                 <AvatarFallback className="bg-gradient-to-br from-primary-100 to-primary-200 dark:from-primary-900 dark:to-primary-800 text-primary-700 dark:text-primary-300 text-sm">
-                  {generateInitials(user?.name || "")}
+                  {generateInitials(user?.username || "")}
                 </AvatarFallback>
               </Avatar>
             </div>
@@ -387,7 +409,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
                   <input 
                     type="text" 
-                    placeholder="Search..." 
+                    placeholder={t("search")}
                     className="w-64 pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:focus:ring-primary-600 focus:border-transparent"
                   />
                 </div>
@@ -421,7 +443,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
         
         {/* Footer */}
         <footer className="bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 py-4 px-6 text-center text-sm text-slate-500 dark:text-slate-400">
-          <p>© {new Date().getFullYear()} LawMate. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} LawMate. {t("footer")}</p>
         </footer>
       </div>
     </div>

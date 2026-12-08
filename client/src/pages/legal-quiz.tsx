@@ -6,10 +6,15 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { quizData, type QuizCategory, type QuizQuestion } from "@/data/quizData";
 import { Award, Book, Video, FileText, Clock, ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import { useAppTranslation, type AppMessageKey } from "@/lib/app-i18n";
 
 type QuizState = "category" | "quiz" | "results";
 
 export default function LegalQuiz() {
+  const t = useAppTranslation();
+  const categoryTranslation: Record<QuizCategory, AppMessageKey> = {
+    civil: "civilLaw", criminal: "criminalLaw", family: "familyLaw", consumer: "consumerLaw",
+  };
   const [quizState, setQuizState] = useState<QuizState>("category");
   const [selectedCategory, setSelectedCategory] = useState<QuizCategory | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -119,13 +124,13 @@ export default function LegalQuiz() {
   const score = calculateScore();
   
   return (
-    <DashboardLayout title="Legal Quiz">
+    <DashboardLayout title={t("quiz")}>
       <div className="max-w-3xl mx-auto">
         {quizState === "category" && (
           <Card>
             <CardHeader className="bg-primary-600 text-white rounded-t-xl">
-              <CardTitle className="text-xl">Legal Knowledge Quiz</CardTitle>
-              <CardDescription className="text-primary-100">Test your understanding of fundamental legal concepts</CardDescription>
+              <CardTitle className="text-xl">{t("legalKnowledgeQuiz")}</CardTitle>
+              <CardDescription className="text-primary-100">{t("quizIntro")}</CardDescription>
               
               <div className="mt-4 flex flex-wrap gap-2">
                 {quizData.map(quiz => (
@@ -135,14 +140,14 @@ export default function LegalQuiz() {
                     variant="ghost"
                     className="px-3 py-1 text-xs font-medium rounded-full bg-white/10 text-white hover:bg-white/20"
                   >
-                    {quiz.title}
+                    {t(categoryTranslation[quiz.category])}
                   </Button>
                 ))}
               </div>
             </CardHeader>
             
             <CardContent className="pt-6">
-              <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">Choose a Quiz Category</h3>
+              <h3 className="text-lg font-semibold text-slate-800 dark:text-white mb-4">{t("chooseQuizCategory")}</h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Card className="cursor-pointer hover:shadow-md transition-all" onClick={() => startQuiz("civil")}>
@@ -151,8 +156,8 @@ export default function LegalQuiz() {
                       <Book className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                     </div>
                     <div>
-                      <h4 className="font-medium text-slate-800 dark:text-white">Civil Law</h4>
-                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Test your knowledge about contracts, property, torts, and other civil matters</p>
+                      <h4 className="font-medium text-slate-800 dark:text-white">{t("civilLaw")}</h4>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("quizIntro")}</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -163,8 +168,8 @@ export default function LegalQuiz() {
                       <FileText className="h-6 w-6 text-red-600 dark:text-red-400" />
                     </div>
                     <div>
-                      <h4 className="font-medium text-slate-800 dark:text-white">Criminal Law</h4>
-                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Test your understanding of criminal offenses, procedures, and punishments</p>
+                      <h4 className="font-medium text-slate-800 dark:text-white">{t("criminalLaw")}</h4>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("quizIntro")}</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -175,8 +180,8 @@ export default function LegalQuiz() {
                       <Award className="h-6 w-6 text-green-600 dark:text-green-400" />
                     </div>
                     <div>
-                      <h4 className="font-medium text-slate-800 dark:text-white">Family Law</h4>
-                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Test your knowledge about marriage, divorce, child custody, and related issues</p>
+                      <h4 className="font-medium text-slate-800 dark:text-white">{t("familyLaw")}</h4>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("quizIntro")}</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -187,8 +192,8 @@ export default function LegalQuiz() {
                       <Award className="h-6 w-6 text-amber-600 dark:text-amber-400" />
                     </div>
                     <div>
-                      <h4 className="font-medium text-slate-800 dark:text-white">Consumer Law</h4>
-                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Test your understanding of consumer rights, protection mechanisms, and redressal</p>
+                      <h4 className="font-medium text-slate-800 dark:text-white">{t("consumerLaw")}</h4>
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t("quizIntro")}</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -204,7 +209,7 @@ export default function LegalQuiz() {
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center">
                   <span className="text-sm font-medium text-slate-800 dark:text-white">
-                    Question {currentQuestionIndex + 1} of {activeQuiz.questions.length}
+                    {t("question")} {currentQuestionIndex + 1} / {activeQuiz.questions.length}
                   </span>
                   <div className="ml-4 w-32 bg-slate-200 dark:bg-slate-700 rounded-full h-2">
                     <div
@@ -215,7 +220,7 @@ export default function LegalQuiz() {
                 </div>
                 <div className="text-sm text-slate-500 dark:text-slate-400 flex items-center">
                   <Clock className="h-4 w-4 mr-1" />
-                  {formatTime(timeRemaining)} remaining
+                  {formatTime(timeRemaining)} {t("remaining")}
                 </div>
               </div>
               
@@ -229,17 +234,15 @@ export default function LegalQuiz() {
                 <div className="mb-6 p-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border-l-4 border border-amber-500 dark:border-amber-600 flex items-start shadow-sm">
                   <Award className="h-5 w-5 text-amber-600 dark:text-amber-500 mr-3 mt-0.5 flex-shrink-0" />
                   <div>
-                    <h4 className="text-sm font-semibold text-amber-800 dark:text-amber-300 mb-1">Review Mode Active</h4>
-                    <p className="text-xs text-amber-700 dark:text-amber-400">
-                      You're now reviewing your quiz answers. Correct answers are highlighted in <span className="font-medium text-green-600 dark:text-green-400">green</span>, and incorrect answers in <span className="font-medium text-red-600 dark:text-red-400">red</span>. Read the explanations to learn more about each question.
-                    </p>
+                    <h4 className="text-sm font-semibold text-amber-800 dark:text-amber-300 mb-1">{t("reviewMode")}</h4>
+                    <p className="text-xs text-amber-700 dark:text-amber-400">{t("reviewMode")}</p>
                     <p className="text-xs mt-2 flex items-center">
                       <Button 
                         variant="link" 
                         className="h-auto p-0 text-amber-700 dark:text-amber-400 font-medium hover:text-amber-800 dark:hover:text-amber-300"
                         onClick={() => setReviewMode(false)}
                       >
-                        Exit Review Mode
+                        {t("exitReview")}
                       </Button>
                     </p>
                   </div>
@@ -311,7 +314,7 @@ export default function LegalQuiz() {
               {/* Explanation in review mode */}
               {reviewMode && (
                 <div className="mt-6 p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-                  <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2">Explanation:</h4>
+                  <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2">{t("explanation")}:</h4>
                   <p className="text-sm text-slate-600 dark:text-slate-300">
                     {currentQuestion.explanation}
                   </p>
@@ -326,7 +329,7 @@ export default function LegalQuiz() {
                     variant="outline"
                     className="flex items-center gap-1"
                   >
-                    <ArrowLeft className="h-4 w-4" /> Previous
+                    <ArrowLeft className="h-4 w-4" /> {t("previous")}
                   </Button>
                 )}
                 
@@ -337,8 +340,8 @@ export default function LegalQuiz() {
                     className="ml-auto flex items-center gap-1 text-black" // Changed text color to black
                   >
                     {currentQuestionIndex < activeQuiz.questions.length - 1
-                      ? "Next"
-                      : "Finish"}{" "}
+                      ? t("next")
+                      : t("finish")}{" "}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 )}
@@ -350,9 +353,9 @@ export default function LegalQuiz() {
         {quizState === "results" && activeQuiz && (
           <Card>
             <CardHeader className="text-center pb-2">
-              <CardTitle className="text-xl">Quiz Results</CardTitle>
+              <CardTitle className="text-xl">{t("quizResults")}</CardTitle>
               <CardDescription>
-                {activeQuiz.title} - {activeQuiz.description}
+                {t(categoryTranslation[activeQuiz.category])} - {t("quizIntro")}
               </CardDescription>
             </CardHeader>
             
@@ -365,7 +368,7 @@ export default function LegalQuiz() {
                         {score.percentage}%
                       </span>
                       <span className="text-slate-500 dark:text-slate-400 text-sm">
-                        Score
+                        {t("score")}
                       </span>
                     </div>
                   </div>
@@ -391,7 +394,7 @@ export default function LegalQuiz() {
                       {score.correct}
                     </span>
                     <span className="text-sm text-slate-500 dark:text-slate-400">
-                      Correct
+                      {t("correct")}
                     </span>
                   </div>
                   
@@ -400,7 +403,7 @@ export default function LegalQuiz() {
                       {score.total - score.correct}
                     </span>
                     <span className="text-sm text-slate-500 dark:text-slate-400">
-                      Wrong
+                      {t("wrong")}
                     </span>
                   </div>
                   
@@ -409,7 +412,7 @@ export default function LegalQuiz() {
                       {score.total}
                     </span>
                     <span className="text-sm text-slate-500 dark:text-slate-400">
-                      Total
+                      {t("total")}
                     </span>
                   </div>
                 </div>
@@ -424,14 +427,14 @@ export default function LegalQuiz() {
                       setCurrentQuestionIndex(0);
                     }}
                   >
-                    Review Answers
+                    {t("reviewAnswers")}
                   </Button>
                   
                   <Button 
                     className="flex-1 text-black" // Changed text color to black
                     onClick={restartQuiz}
                   >
-                    Try Another Quiz
+                    {t("tryAnotherQuiz")}
                   </Button>
                 </div>
               </div>

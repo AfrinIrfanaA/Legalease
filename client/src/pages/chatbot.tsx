@@ -4,9 +4,9 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import DashboardLayout from "@/components/layouts/DashboardLayout";
-import { useAuth } from "@/context/AuthContext";
-import { chatbotData } from "@/data/chatbotData";
-import { generateInitials, formatTime } from "@/lib/utils";
+import { formatTime } from "@/lib/utils";
+import { useAppTranslation } from "@/lib/app-i18n";
+import { useTheme } from "@/components/ThemeProvider";
 import {
   Copy,
   Clipboard,
@@ -14,7 +14,6 @@ import {
   LinkIcon,
   Book,
   Send,
-  ThumbsUp,
   ExternalLink,
 } from "lucide-react";
 
@@ -28,11 +27,13 @@ type Message = {
     acts?: string[];
     relatedQuestions?: string[];
     sources?: { name: string; url: string }[];
+    disclaimer?: string;
   };
 };
 
 export default function Chatbot() {
-  const { user } = useAuth();
+  const t = useAppTranslation();
+  const { language } = useTheme();
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -46,10 +47,24 @@ export default function Chatbot() {
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    const draft = window.sessionStorage.getItem("lawmate_chat_draft");
+    if (draft !== null) {
+      setInput(draft);
+      window.sessionStorage.removeItem("lawmate_chat_draft");
+    }
+  }, []);
+
   // Always scroll to bottom of chat
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  useEffect(() => {
+    setMessages((current) => current.map((message) => message.id === "welcome"
+      ? { ...message, text: `${t("chatbot")}. ${t("chatDescription")}` }
+      : message));
+  }, [language]);
 
   // Reset copy notification
   useEffect(() => {
@@ -59,36 +74,46 @@ export default function Chatbot() {
     }
   }, [copiedText]);
 
-  // Handle sending a message
-  const handleSendMessage = () => {
-    if (!input.trim()) return;
-
-    // Add user message
+  const submitQuestion = async (question: string) => {
     const userMessage: Message = {
       id: Date.now().toString(),
       type: "user",
-      text: input,
+      text: question,
       timestamp: new Date(),
     };
-
     setMessages((prev) => [...prev, userMessage]);
-    setInput("");
     setIsTyping(true);
-
-    // Simulate AI response delay (500-1500ms)
-    setTimeout(() => {
-      const botResponse = getBotResponse(input);
-      setMessages((prev) => [...prev, botResponse]);
-      setIsTyping(false);
-
-      // Save last chatbot interaction to localStorage for dashboard display
-      const lastChatbot = {
-        question: input,
-        answer: botResponse.response?.answer || "",
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, language }),
+      });
+      if (!response.ok) throw new Error("Chat service unavailable");
+      const payload = await response.json() as { answer: string; provider: string; acts?: string[]; sources?: { name: string; url: string }[]; relatedQuestions?: string[]; disclaimer?: string };
+      const botResponse: Message = {
+        id: Date.now().toString(),
+        type: "bot",
+        text: "",
         timestamp: new Date(),
+        response: { answer: payload.answer, acts: payload.acts, sources: payload.sources, relatedQuestions: payload.relatedQuestions, disclaimer: payload.disclaimer },
       };
-      localStorage.setItem("lawmate_last_chatbot", JSON.stringify(lastChatbot));
-    }, Math.random() * 1000 + 500);
+      setMessages((prev) => [...prev, botResponse]);
+      localStorage.setItem("lawmate_last_chatbot", JSON.stringify({ question, answer: payload.answer, timestamp: new Date() }));
+    } catch {
+      setMessages((prev) => [...prev, { id: Date.now().toString(), type: "bot", text: "", timestamp: new Date(), response: { answer: t("chatUnavailable"), acts: [] } }]);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  // Handle sending a message
+  const handleSendMessage = () => {
+    if (!input.trim()) return;
+    const question = input.trim();
+    setInput("");
+    void submitQuestion(question);
   };
 
   // Handle pressing Enter to send
@@ -96,63 +121,6 @@ export default function Chatbot() {
     if (e.key === "Enter") {
       handleSendMessage();
     }
-  };
-
-  // Get bot response from the chatbot data
-  const getBotResponse = (question: string): Message => {
-    // First try to find an exact match
-    const exactMatch = chatbotData.find(
-      (item) => item.question.toLowerCase() === question.toLowerCase()
-    );
-
-    // If no exact match, look for keywords
-    if (!exactMatch) {
-      const questionLower = question.toLowerCase();
-      const keywordMatch = chatbotData.find((item) =>
-        item.keywords.some((keyword) =>
-          questionLower.includes(keyword.toLowerCase())
-        )
-      );
-
-      if (keywordMatch) {
-        return {
-          id: Date.now().toString(),
-          type: "bot",
-          text: "",
-          timestamp: new Date(),
-          response: keywordMatch.response,
-        };
-      }
-    }
-
-    // If exact match found, return it
-    if (exactMatch) {
-      return {
-        id: Date.now().toString(),
-        type: "bot",
-        text: "",
-        timestamp: new Date(),
-        response: exactMatch.response,
-      };
-    }
-
-    // Default response if no match found
-    return {
-      id: Date.now().toString(),
-      type: "bot",
-      text: "",
-      timestamp: new Date(),
-      response: {
-        answer:
-          "I don't have specific information on that topic yet. For the most accurate legal advice, I recommend consulting with a qualified lawyer. You can use our Lawyer Recommendations feature to find legal professionals in your area.",
-        acts: ["Legal Services Authorities Act"],
-        relatedQuestions: [
-          "How do I find a lawyer?",
-          "What questions should I ask a lawyer during consultation?",
-        ],
-        sources: [{ name: "Indian Bar Association", url: "#" }],
-      },
-    };
   };
 
   // Copy message text to clipboard
@@ -164,33 +132,17 @@ export default function Chatbot() {
   // Handle clicking on a related question
   const handleRelatedQuestion = (question: string) => {
     setInput(question);
-    // Optional: auto-submit the question
-    setTimeout(() => {
-      const userMessage: Message = {
-        id: Date.now().toString(),
-        type: "user",
-        text: question,
-        timestamp: new Date(),
-      };
-
-      setMessages((prev) => [...prev, userMessage]);
-      setIsTyping(true);
-
-      setTimeout(() => {
-        const botResponse = getBotResponse(question);
-        setMessages((prev) => [...prev, botResponse]);
-        setIsTyping(false);
-      }, Math.random() * 1000 + 500);
-    }, 300);
+    void submitQuestion(question);
+    setInput("");
   };
 
   return (
-    <DashboardLayout title="Legal Chatbot">
+    <DashboardLayout title={t("chatbot")}>
       <div className="h-[calc(100vh-160px)] flex flex-col space-y-6">
         <Card className="bg-gradient-to-r from-primary-600 to-primary-700 rounded-xl shadow-md p-6 border border-primary-500">
-          <h2 className="text-xl font-bold text-white">Legal Chatbot</h2>
+          <h2 className="text-xl font-bold text-white">{t("chatbot")}</h2>
           <p className="text-primary-100 opacity-90 mt-1">
-            Ask any legal question and get accurate advice based on Indian law
+            {t("chatDescription")}
           </p>
         </Card>
 
@@ -216,6 +168,7 @@ export default function Chatbot() {
                   <div
                     className={`${
                       message.type === "bot"
+
                         ? "ml-3 bg-white dark:bg-slate-700 shadow-sm border border-slate-200 dark:border-slate-600"
                         : "mr-3 bg-gradient-to-r from-primary-600 to-primary-500 text-white shadow-md"
                     } rounded-2xl ${
@@ -232,12 +185,18 @@ export default function Chatbot() {
                           </p>
                         </div>
 
+                        {message.response.disclaimer && (
+                          <p className="text-xs text-slate-500 dark:text-slate-400 border-l-2 border-amber-400 pl-3">
+                            {message.response.disclaimer}
+                          </p>
+                        )}
+
                         {message.response.acts &&
                           message.response.acts.length > 0 && (
                             <div className="mt-4">
                               <div className="flex items-center text-sm font-medium text-black dark:text-slate-300 mb-2">
                                 <Book className="h-4 w-4 mr-1 text-primary-500 dark:text-primary-400" />
-                                <span>Relevant Acts</span>
+                                <span>{t("relevantActs")}</span>
                               </div>
                               <div className="flex flex-wrap gap-2">
                                 {message.response.acts.map((act, index) => (
@@ -257,7 +216,7 @@ export default function Chatbot() {
                             <div className="mt-4">
                               <div className="flex items-center text-sm font-medium text-black dark:text-slate-300 mb-2">
                                 <LinkIcon className="h-4 w-4 mr-1 text-primary-500 dark:text-primary-400" />
-                                <span>Sources</span>
+                                <span>{t("sources")}</span>
                               </div>
                               <div className="space-y-1">
                                 {message.response.sources.map(
@@ -283,7 +242,7 @@ export default function Chatbot() {
                             <div className="mt-4">
                               <div className="flex items-center text-sm font-medium text-black dark:text-slate-300 mb-2">
                                 <MessageCircle className="h-4 w-4 mr-1 text-primary-500 dark:text-primary-400" />
-                                <span>Related Questions</span>
+                                <span>{t("relatedQuestions")}</span>
                               </div>
                               <div className="space-y-1">
                                 {message.response.relatedQuestions.map(
@@ -317,12 +276,12 @@ export default function Chatbot() {
                             {copiedText === (message.response?.answer || "") ? (
                               <>
                                 <Clipboard className="h-3.5 w-3.5 mr-1" />
-                                Copied!
+                                {t("copied")}
                               </>
                             ) : (
                               <>
                                 <Copy className="h-3.5 w-3.5 mr-1" />
-                                Copy
+                                {t("copy")}
                               </>
                             )}
                           </button>
@@ -374,7 +333,7 @@ export default function Chatbot() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyPress={handleKeyPress}
-                placeholder="Type your legal query here..."
+                placeholder={t("chatPlaceholder")}
                 className="flex-1 bg-slate-50 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-black dark:text-white placeholder:text-slate-500"
               />
               <Button
