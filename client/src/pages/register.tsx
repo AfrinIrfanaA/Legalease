@@ -151,6 +151,7 @@ export default function Register() {
                     <FormControl>
                       <Input 
                         type="password"
+                        autoComplete="new-password"
                         placeholder={t("createPassword")}
                         className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                         {...field} 
@@ -170,6 +171,7 @@ export default function Register() {
                     <FormControl>
                       <Input 
                         type="password"
+                        autoComplete="new-password"
                         placeholder="Confirm your password" 
                         className="w-full p-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700"
                         {...field} 
